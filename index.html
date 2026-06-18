@@ -1,0 +1,3131 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prento3D - Gestor de Negocio 3D</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            500: '#0ea5e9', // Cian eléctrico
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            accent: '#10b981', // Verde neón
+                        },
+                        darkBg: '#0f172a', // Slate 900
+                        darkCard: '#1e293b' // Slate 800
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght=300;400;500;600;700;800&display=swap');
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        /* Barra de desplazamiento personalizada */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #1e293b;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #0ea5e9;
+            border-radius: 3px;
+        }
+        /* Estilos de impresión para el recibo */
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #receipt-modal-content, #receipt-modal-content * {
+                visibility: visible;
+            }
+            #receipt-modal-content {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                box-shadow: none;
+                background: white !important;
+                color: black !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col transition-colors duration-300">
+
+    <!-- CABECERA Y NAVEGACIÓN -->
+    <header class="bg-slate-800 border-b border-slate-700 sticky top-0 z-40 shadow-lg no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <!-- Logotipo e Identidad -->
+                <div class="flex items-center space-x-3">
+                    <div id="brand-logo-container" class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-500 to-brand-accent flex items-center justify-center text-white overflow-hidden shadow-md">
+                        <i data-lucide="box" class="w-6 h-6 animate-pulse" id="default-logo-icon"></i>
+                        <img id="nav-logo-preview" class="hidden w-full h-full object-cover" src="" alt="Logo">
+                    </div>
+                    <div>
+                        <span class="text-xl font-extrabold tracking-tight bg-gradient-to-r from-brand-500 to-brand-accent bg-clip-text text-transparent id-business-name">Prento3D</span>
+                        <span class="block text-[10px] text-slate-400 tracking-widest uppercase">Gestor Integral 3D</span>
+                    </div>
+                </div>
+
+                <!-- Menú de Escritorio -->
+                <nav class="hidden md:flex space-x-1 lg:space-x-2">
+                    <button onclick="switchTab('dashboard')" class="tab-btn px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 flex items-center gap-2 bg-brand-500 text-white" id="tab-dashboard">
+                        <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Resumen
+                    </button>
+                    <button onclick="switchTab('produccion')" class="tab-btn px-3 py-2 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-700 transition-all duration-200 flex items-center gap-2" id="tab-produccion">
+                        <i data-lucide="clipboard-list" class="w-4 h-4 text-brand-accent"></i> Control Interno
+                    </button>
+                    <button onclick="switchTab('maquinas')" class="tab-btn px-3 py-2 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-700 transition-all duration-200 flex items-center gap-2" id="tab-maquinas">
+                        <i data-lucide="cpu" class="w-4 h-4"></i> Máquinas & Stock
+                    </button>
+                    <button onclick="switchTab('catalogo')" class="tab-btn px-3 py-2 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-700 transition-all duration-200 flex items-center gap-2" id="tab-catalogo">
+                        <i data-lucide="layers" class="w-4 h-4"></i> Catálogo
+                    </button>
+                    <button onclick="switchTab('calculadora')" class="tab-btn px-3 py-2 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-700 transition-all duration-200 flex items-center gap-2" id="tab-calculadora">
+                        <i data-lucide="calculator" class="w-4 h-4"></i> Calculadora
+                    </button>
+                    <button onclick="switchTab('clientes')" class="tab-btn px-3 py-2 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-700 transition-all duration-200 flex items-center gap-2" id="tab-clientes">
+                        <i data-lucide="users" class="w-4 h-4"></i> Clientes
+                    </button>
+                    <button onclick="switchTab('pedidos')" class="tab-btn px-3 py-2 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-700 transition-all duration-200 flex items-center gap-2" id="tab-pedidos">
+                        <i data-lucide="shopping-cart" class="w-4 h-4"></i> Pedidos
+                    </button>
+                    <button onclick="switchTab('config')" class="tab-btn px-3 py-2 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-700 transition-all duration-200 flex items-center gap-2" id="tab-config">
+                        <i data-lucide="settings" class="w-4 h-4"></i> Ajustes
+                    </button>
+                </nav>
+
+                <!-- Gatillo de Menú Móvil -->
+                <div class="flex items-center md:hidden">
+                    <button onclick="toggleMobileMenu()" class="text-slate-300 hover:text-white p-2 rounded-lg focus:outline-none">
+                        <i data-lucide="menu" class="w-6 h-6" id="menu-icon"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Menú Móvil Desplegable -->
+        <div id="mobile-menu" class="hidden md:hidden bg-slate-800 border-t border-slate-700 px-4 py-3 space-y-1 transition-all duration-300">
+            <button onclick="switchTab('dashboard'); toggleMobileMenu()" class="w-full text-left px-4 py-2.5 rounded-lg text-sm font-semibold flex items-center gap-3 bg-brand-500 text-white">
+                <i data-lucide="layout-dashboard" class="w-5 h-5"></i> Resumen
+            </button>
+            <button onclick="switchTab('produccion'); toggleMobileMenu()" class="w-full text-left px-4 py-2.5 rounded-lg text-sm font-semibold flex items-center gap-3 text-slate-300 hover:bg-slate-700">
+                <i data-lucide="clipboard-list" class="w-5 h-5 text-brand-accent"></i> Control Interno
+            </button>
+            <button onclick="switchTab('maquinas'); toggleMobileMenu()" class="w-full text-left px-4 py-2.5 rounded-lg text-sm font-semibold flex items-center gap-3 text-slate-300 hover:bg-slate-700">
+                <i data-lucide="cpu" class="w-5 h-5"></i> Máquinas & Stock
+            </button>
+            <button onclick="switchTab('catalogo'); toggleMobileMenu()" class="w-full text-left px-4 py-2.5 rounded-lg text-sm font-semibold flex items-center gap-3 text-slate-300 hover:bg-slate-700">
+                <i data-lucide="layers" class="w-5 h-5"></i> Catálogo de Productos
+            </button>
+            <button onclick="switchTab('calculadora'); toggleMobileMenu()" class="w-full text-left px-4 py-2.5 rounded-lg text-sm font-semibold flex items-center gap-3 text-slate-300 hover:bg-slate-700">
+                <i data-lucide="calculator" class="w-5 h-5"></i> Calculadora de Costos
+            </button>
+            <button onclick="switchTab('clientes'); toggleMobileMenu()" class="w-full text-left px-4 py-2.5 rounded-lg text-sm font-semibold flex items-center gap-3 text-slate-300 hover:bg-slate-700">
+                <i data-lucide="users" class="w-5 h-5"></i> Directorio de Clientes
+            </button>
+            <button onclick="switchTab('pedidos'); toggleMobileMenu()" class="w-full text-left px-4 py-2.5 rounded-lg text-sm font-semibold flex items-center gap-3 text-slate-300 hover:bg-slate-700">
+                <i data-lucide="shopping-cart" class="w-5 h-5"></i> Ventas & Pedidos
+            </button>
+            <button onclick="switchTab('config'); toggleMobileMenu()" class="w-full text-left px-4 py-2.5 rounded-lg text-sm font-semibold flex items-center gap-3 text-slate-300 hover:bg-slate-700">
+                <i data-lucide="settings" class="w-5 h-5"></i> Configuración de Negocio
+            </button>
+        </div>
+    </header>
+
+    <!-- CONTENEDOR PRINCIPAL -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 no-print">
+
+        <!-- ================= TAB: DASHBOARD ================= -->
+        <section id="panel-dashboard" class="space-y-6 tab-panel">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h1 class="text-3xl font-extrabold tracking-tight">¡Hola de nuevo! 👋</h1>
+                    <p class="text-slate-400 text-sm mt-1">Este es el estado actual de tu taller 3D <span class="text-brand-500 font-semibold id-business-name">Prento3D</span>.</p>
+                </div>
+                <div class="flex gap-2">
+                    <button onclick="switchTab('produccion'); openProductionSheetModal()" class="px-4 py-2 bg-gradient-to-r from-brand-accent to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 text-white rounded-xl text-sm font-semibold shadow-lg flex items-center gap-2 transition-all">
+                        <i data-lucide="plus" class="w-4 h-4"></i> Crear Ficha de Control
+                    </button>
+                    <button onclick="switchTab('pedidos'); openNewOrderModal()" class="px-4 py-2 bg-gradient-to-r from-brand-500 to-brand-600 hover:from-brand-600 hover:to-brand-700 text-white rounded-xl text-sm font-semibold shadow-lg flex items-center gap-2 transition-all">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i> Nueva Venta
+                    </button>
+                </div>
+            </div>
+
+            <!-- Grilla KPI -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-slate-800 p-5 rounded-2xl border border-slate-700 shadow-sm relative overflow-hidden group">
+                    <div class="absolute -right-4 -bottom-4 text-brand-500 opacity-10 group-hover:scale-110 transition-transform duration-300">
+                        <i data-lucide="dollar-sign" class="w-24 h-24"></i>
+                    </div>
+                    <span class="text-slate-400 text-xs font-bold uppercase tracking-wider">Ingresos Totales</span>
+                    <h3 class="text-2xl font-black mt-2 text-brand-accent" id="kpi-ingresos">$0.00</h3>
+                    <p class="text-[10px] text-slate-500 mt-1">Suma de pedidos completamente pagados</p>
+                </div>
+
+                <div class="bg-slate-800 p-5 rounded-2xl border border-slate-700 shadow-sm relative overflow-hidden group">
+                    <div class="absolute -right-4 -bottom-4 text-brand-500 opacity-10 group-hover:scale-110 transition-transform duration-300">
+                        <i data-lucide="package-check" class="w-24 h-24"></i>
+                    </div>
+                    <span class="text-slate-400 text-xs font-bold uppercase tracking-wider">Pedidos Activos</span>
+                    <h3 class="text-2xl font-black mt-2 text-brand-500" id="kpi-pedidos">0</h3>
+                    <p class="text-[10px] text-slate-500 mt-1">En proceso o pendientes de entrega</p>
+                </div>
+
+                <div class="bg-slate-800 p-5 rounded-2xl border border-slate-700 shadow-sm relative overflow-hidden group">
+                    <div class="absolute -right-4 -bottom-4 text-brand-500 opacity-10 group-hover:scale-110 transition-transform duration-300">
+                        <i data-lucide="printer" class="w-24 h-24"></i>
+                    </div>
+                    <span class="text-slate-400 text-xs font-bold uppercase tracking-wider">Uso de Impresoras</span>
+                    <h3 class="text-2xl font-black mt-2 text-amber-500" id="kpi-impresoras">0 / 0</h3>
+                    <p class="text-[10px] text-slate-500 mt-1">Máquinas activas imprimiendo ahora</p>
+                </div>
+
+                <div class="bg-slate-800 p-5 rounded-2xl border border-slate-700 shadow-sm relative overflow-hidden group">
+                    <div class="absolute -right-4 -bottom-4 text-brand-500 opacity-10 group-hover:scale-110 transition-transform duration-300">
+                        <i data-lucide="disc" class="w-24 h-24"></i>
+                    </div>
+                    <span class="text-slate-400 text-xs font-bold uppercase tracking-wider">Stock Filamentos</span>
+                    <h3 class="text-2xl font-black mt-2 text-red-400" id="kpi-filamento">0 kg</h3>
+                    <p class="text-[10px] text-slate-500 mt-1">Total acumulado en tus bobinas</p>
+                </div>
+            </div>
+
+            <!-- Dashboard Listas -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Columna Izquierda: Pedidos Recientes -->
+                <div class="bg-slate-800 rounded-2xl border border-slate-700 p-6 lg:col-span-2">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="font-bold text-lg flex items-center gap-2">
+                            <i data-lucide="clock-5" class="text-brand-500 w-5 h-5"></i> Pedidos Recientes
+                        </h3>
+                        <button onclick="switchTab('pedidos')" class="text-brand-500 text-xs hover:underline">Ver todos</button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead>
+                                <tr class="text-slate-400 border-b border-slate-700 text-xs font-bold uppercase">
+                                    <th class="py-3 px-2">Cliente</th>
+                                    <th class="py-3 px-2">Detalle</th>
+                                    <th class="py-3 px-2">Pago</th>
+                                    <th class="py-3 px-2">Pedido</th>
+                                    <th class="py-3 px-2 text-right">Monto</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dashboard-recent-orders" class="divide-y divide-slate-700/50">
+                                <!-- Pedidos renderizados por JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Columna Derecha: Monitoreo rápido de impresoras -->
+                <div class="bg-slate-800 rounded-2xl border border-slate-700 p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="font-bold text-lg flex items-center gap-2">
+                            <i data-lucide="activity" class="text-amber-500 w-5 h-5"></i> Estado de Máquinas
+                        </h3>
+                        <button onclick="switchTab('maquinas')" class="text-brand-500 text-xs hover:underline">Gestionar</button>
+                    </div>
+                    <div class="space-y-3" id="dashboard-machines-list">
+                        <!-- Máquinas renderizados por JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TAB: CONTROL DE PRODUCCIÓN INTERNO ================= -->
+        <section id="panel-produccion" class="space-y-6 tab-panel hidden">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl font-black flex items-center gap-2">
+                        <i data-lucide="clipboard-list" class="text-brand-accent w-7 h-7"></i> Control Interno de Proyectos
+                    </h2>
+                    <p class="text-slate-400 text-xs">Cálculo de costos preciso de filamentos, minutos de impresión y accesorios para piezas muy personalizadas.</p>
+                </div>
+                <button onclick="openProductionSheetModal()" class="px-4 py-2.5 bg-brand-accent hover:bg-emerald-600 text-white rounded-xl text-sm font-semibold flex items-center gap-2 shadow-lg transition-all">
+                    <i data-lucide="plus-circle" class="w-4 h-4"></i> Crear Ficha de Control
+                </button>
+            </div>
+
+            <!-- Buscador de Fichas -->
+            <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 flex gap-3 max-w-md">
+                <div class="relative w-full">
+                    <input type="text" id="production-sheet-search" oninput="renderProductionSheets()" class="w-full bg-slate-900 border border-slate-700 rounded-lg pl-10 pr-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 text-slate-100" placeholder="Buscar fichas por nombre o cliente...">
+                    <div class="absolute inset-y-0 left-3 flex items-center text-slate-500">
+                        <i data-lucide="search" class="w-4 h-4"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Grid de Fichas de Producción -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="production-sheets-grid">
+                <!-- Fichas renderizadas dinámicamente por JS -->
+            </div>
+        </section>
+
+        <!-- ================= TAB: MAQUINAS & STOCK FILAMENTOS ================= -->
+        <section id="panel-maquinas" class="space-y-8 tab-panel hidden">
+            <!-- Sección Impresoras -->
+            <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-2xl font-black">Impresoras 3D</h2>
+                        <p class="text-slate-400 text-xs">Supervisa y cambia rápidamente el estado de tus equipos de trabajo</p>
+                    </div>
+                    <button onclick="openMachineModal()" class="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white rounded-xl text-sm font-semibold flex items-center gap-2 transition-all">
+                        <i data-lucide="plus" class="w-4 h-4"></i> Añadir Máquina
+                    </button>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="machines-grid">
+                    <!-- Cards de máquinas por JS -->
+                </div>
+            </div>
+
+            <hr class="border-slate-700/50">
+
+            <!-- Sección Filamentos -->
+            <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-2xl font-black">Inventario de Filamentos</h2>
+                        <p class="text-slate-400 text-xs">Mantén el control del peso restante y colores disponibles</p>
+                    </div>
+                    <button onclick="openFilamentModal()" class="px-4 py-2 bg-brand-accent hover:bg-emerald-600 text-white rounded-xl text-sm font-semibold flex items-center gap-2 transition-all">
+                        <i data-lucide="plus" class="w-4 h-4"></i> Añadir Filamento
+                    </button>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4" id="filaments-grid">
+                    <!-- Cards de filamento por JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TAB: CATALOGO DE PRODUCTOS ================= -->
+        <section id="panel-catalogo" class="space-y-6 tab-panel hidden">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl font-black">Catálogo de Diseños & Productos</h2>
+                    <p class="text-slate-400 text-xs">Registra tus piezas listas para imprimir con costos prefijados</p>
+                </div>
+                <button onclick="openProductModal()" class="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white rounded-xl text-sm font-semibold flex items-center gap-2 transition-all">
+                    <i data-lucide="plus" class="w-4 h-4"></i> Nuevo Producto
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6" id="products-grid">
+                <!-- Productos por JS -->
+            </div>
+        </section>
+
+        <!-- ================= TAB: CALCULADORA 3D ================= -->
+        <section id="panel-calculadora" class="space-y-6 tab-panel hidden">
+            <div>
+                <h2 class="text-2xl font-black">Calculadora de Costos de Impresión</h2>
+                <p class="text-slate-400 text-xs">Simula los costos de filamento, luz, máquina y mano de obra para fijar precios precisos</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Formulario de Entrada -->
+                <div class="bg-slate-800 rounded-2xl border border-slate-700 p-6 lg:col-span-2 space-y-4">
+                    <h3 class="font-bold text-lg border-b border-slate-700 pb-2 flex items-center gap-2">
+                        <i data-lucide="settings-2" class="text-brand-500 w-5 h-5"></i> Parámetros de Simulación
+                    </h3>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 mb-1">Nombre de Pieza (Opcional)</label>
+                            <input type="text" id="calc-name" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none text-slate-100" placeholder="Ej: Dragón Articulado">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 mb-1">Filamento a Utilizar</label>
+                            <select id="calc-filament" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none text-slate-100" onchange="updateCalcCosts()">
+                                <!-- Llenado por JS -->
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 mb-1">Gramos Consumidos (g)</label>
+                            <input type="number" id="calc-weight" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none text-slate-100" placeholder="150" value="100" oninput="calculatePrice()">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 mb-1">Tiempo de Impresión (Horas)</label>
+                            <input type="number" id="calc-hours" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none text-slate-100" placeholder="5" value="4" oninput="calculatePrice()">
+                        </div>
+                    </div>
+
+                    <div class="border-t border-slate-700/50 pt-4">
+                        <button onclick="toggleAdvancedCalc()" class="text-xs text-brand-500 flex items-center gap-1 font-bold hover:underline mb-3">
+                            <i data-lucide="chevron-down" id="adv-calc-icon" class="w-4 h-4"></i> Parámetros de Costo de Producción (Avanzado)
+                        </button>
+
+                        <div id="advanced-calc-fields" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-4 bg-slate-900/50 p-4 rounded-xl border border-slate-700/50 text-slate-100">
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-400 mb-1">Costo de Energía/Hora ($)</label>
+                                <input type="number" id="cfg-power" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs" value="1.50" oninput="calculatePrice()">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-400 mb-1">Mantenimiento/Hora Imp ($)</label>
+                                <input type="number" id="cfg-depreciation" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs" value="2.00" oninput="calculatePrice()">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-400 mb-1">Mano de Obra/Hora ($)</label>
+                                <input type="number" id="cfg-labor" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs" value="5.00" oninput="calculatePrice()">
+                            </div>
+                            <div class="sm:col-span-3">
+                                <label class="block text-[11px] font-semibold text-slate-400 mb-1">Margen de Ganancia Deseado (%)</label>
+                                <input type="range" id="cfg-margin" min="20" max="400" step="10" value="150" class="w-full accent-brand-500 h-2 bg-slate-700 rounded-lg cursor-pointer" oninput="document.getElementById('margin-val').innerText = this.value + '%'; calculatePrice()">
+                                <div class="flex justify-between text-[10px] text-slate-400 mt-1">
+                                    <span>Conservador (50%)</span>
+                                    <span class="font-bold text-brand-500" id="margin-val">150%</span>
+                                    <span>Premium (300%)</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Resumen de Costos -->
+                <div class="bg-slate-800 rounded-2xl border border-slate-700 p-6 flex flex-col justify-between relative overflow-hidden">
+                    <div class="space-y-4">
+                        <h3 class="font-bold text-lg border-b border-slate-700 pb-2">Resultados</h3>
+                        
+                        <div class="space-y-2">
+                            <div class="flex justify-between text-sm">
+                                <span class="text-slate-400">Costo Filamento:</span>
+                                <span id="res-filament-cost" class="font-semibold text-slate-200">$0.00</span>
+                            </div>
+                            <div class="flex justify-between text-sm">
+                                <span class="text-slate-400">Costo Energía:</span>
+                                <span id="res-power-cost" class="font-semibold text-slate-200">$0.00</span>
+                            </div>
+                            <div class="flex justify-between text-sm">
+                                <span class="text-slate-400">Mantenimiento:</span>
+                                <span id="res-dep-cost" class="font-semibold text-slate-200">$0.00</span>
+                            </div>
+                            <div class="flex justify-between text-sm">
+                                <span class="text-slate-400">Mano de Obra:</span>
+                                <span id="res-labor-cost" class="font-semibold text-slate-200">$0.00</span>
+                            </div>
+                            <div class="flex justify-between text-sm font-bold border-t border-slate-700/50 pt-2">
+                                <span class="text-slate-300">Costo Producción Total:</span>
+                                <span id="res-total-cost" class="text-amber-500">$0.00</span>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-700 text-center mt-4">
+                            <span class="text-xs text-slate-400 uppercase font-extrabold tracking-wider">Precio Sugerido</span>
+                            <div class="text-3xl font-black text-brand-accent mt-1" id="res-suggested-price">$0.00</div>
+                        </div>
+                    </div>
+
+                    <div class="mt-6">
+                        <button onclick="saveCalculatedToCatalog()" class="w-full py-3 bg-brand-500 hover:bg-brand-600 rounded-xl font-bold text-sm text-white flex items-center justify-center gap-2 shadow-lg">
+                            <i data-lucide="plus" class="w-4 h-4"></i> Guardar en el Catálogo
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TAB: CLIENTES ================= -->
+        <section id="panel-clientes" class="space-y-6 tab-panel hidden">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl font-black">Base de Datos de Clientes</h2>
+                    <p class="text-slate-400 text-xs">Guarda la información de tus clientes y mira su historial rápidamente</p>
+                </div>
+                <button onclick="openClientModal()" class="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white rounded-xl text-sm font-semibold flex items-center gap-2 transition-all">
+                    <i data-lucide="user-plus" class="w-4 h-4"></i> Nuevo Cliente
+                </button>
+            </div>
+
+            <!-- Listado de Clientes -->
+            <div class="bg-slate-800 rounded-2xl border border-slate-700 overflow-hidden shadow-sm">
+                <div class="p-4 border-b border-slate-700">
+                    <div class="relative max-w-xs">
+                        <input type="text" id="client-search" oninput="renderClients()" class="w-full bg-slate-900 border border-slate-700 rounded-xl pl-10 pr-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 text-slate-100" placeholder="Buscar por nombre o celular...">
+                        <div class="absolute inset-y-0 left-3 flex items-center text-slate-500">
+                            <i data-lucide="search" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-sm">
+                        <thead class="bg-slate-900/50">
+                            <tr class="text-slate-400 border-b border-slate-700 text-xs font-extrabold uppercase">
+                                <th class="py-4 px-6">Cliente</th>
+                                <th class="py-4 px-6">Celular / Teléfono</th>
+                                <th class="py-4 px-6">Correo / Notas</th>
+                                <th class="py-4 px-6 text-center">Pedidos</th>
+                                <th class="py-4 px-6 text-right">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="clients-table-body" class="divide-y divide-slate-700/50">
+                            <!-- Clientes por JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= TAB: PEDIDOS & VENTAS ================= -->
+        <section id="panel-pedidos" class="space-y-6 tab-panel hidden">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl font-black">Historial de Ventas & Pedidos</h2>
+                    <p class="text-slate-400 text-xs">Crea pedidos multiproducto, administra señas, saldos pendientes y emite recibos</p>
+                </div>
+                <button onclick="openNewOrderModal()" class="px-4 py-2 bg-gradient-to-r from-brand-500 to-brand-600 hover:from-brand-600 hover:to-brand-700 text-white rounded-xl text-sm font-semibold flex items-center gap-2 shadow-lg transition-all">
+                    <i data-lucide="plus-circle" class="w-4 h-4"></i> Nueva Venta
+                </button>
+            </div>
+
+            <!-- Filtros -->
+            <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 flex flex-wrap gap-3">
+                <div class="flex-1 min-w-[200px]">
+                    <input type="text" id="order-search" oninput="renderOrders()" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 text-slate-100" placeholder="Buscar por cliente o producto...">
+                </div>
+                <div>
+                    <select id="filter-order-status" onchange="renderOrders()" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none text-slate-100">
+                        <option value="all">Estado Pedido: Todos</option>
+                        <option value="Pendiente">Pendiente</option>
+                        <option value="Imprimiendo">Imprimiendo</option>
+                        <option value="Terminado">Terminado</option>
+                        <option value="Entregado">Entregado</option>
+                    </select>
+                </div>
+                <div>
+                    <select id="filter-payment-status" onchange="renderOrders()" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none text-slate-100">
+                        <option value="all">Pago: Todos</option>
+                        <option value="Impago">Impago</option>
+                        <option value="Seña">Seña</option>
+                        <option value="Pagado">Pagado</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Listado de Pedidos -->
+            <div class="space-y-4" id="orders-list">
+                <!-- Lista de pedidos por JS -->
+            </div>
+        </section>
+
+        <!-- ================= TAB: CONFIGURACIÓN ================= -->
+        <section id="panel-config" class="space-y-6 tab-panel hidden">
+            <div>
+                <h2 class="text-2xl font-black">Configuración General</h2>
+                <p class="text-slate-400 text-xs">Personaliza los datos de tu taller Prento3D para que aparezcan en los recibos generados</p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Datos del Negocio -->
+                <div class="bg-slate-800 rounded-2xl border border-slate-700 p-6 lg:col-span-2 space-y-4">
+                    <h3 class="font-bold text-lg border-b border-slate-700 pb-2">Perfil de tu Marca</h3>
+                    
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 mb-1">Nombre Comercial</label>
+                            <input type="text" id="cfg-biz-name" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-100" value="Prento3D">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 mb-1">Teléfono / WhatsApp</label>
+                            <input type="text" id="cfg-biz-phone" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-100" placeholder="+54 9 11 2345-6789">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 mb-1">Dirección / Localidad</label>
+                            <input type="text" id="cfg-biz-address" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-100" placeholder="Av. Principal 123">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-400 mb-1">Símbolo Monetario</label>
+                            <input type="text" id="cfg-biz-currency" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-100" value="$">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-400 mb-1">Leyenda al pie de Recibo</label>
+                            <input type="text" id="cfg-biz-footer" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-100" placeholder="¡Gracias por confiar en nuestra ingeniería 3D!">
+                        </div>
+                    </div>
+
+                    <!-- Subida de Logo -->
+                    <div class="border-t border-slate-700/50 pt-4">
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Logotipo del Negocio (para Recibo)</label>
+                        <div class="flex items-center gap-4">
+                            <div class="w-16 h-16 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center overflow-hidden">
+                                <img id="logo-preview-element" class="hidden w-full h-full object-cover" src="" alt="Preview">
+                                <i data-lucide="image" class="w-6 h-6 text-slate-500" id="logo-placeholder-icon"></i>
+                            </div>
+                            <div>
+                                <input type="file" id="logo-upload" accept="image/*" class="hidden" onchange="handleLogoUpload(event)">
+                                <label for="logo-upload" class="px-4 py-2.5 bg-slate-700 hover:bg-slate-600 rounded-xl text-xs font-bold transition-all cursor-pointer inline-flex items-center justify-center text-slate-200">
+                                    Seleccionar Logo
+                                </label>
+                                <p class="text-[10px] text-slate-500 mt-1.5">Soporta PNG, JPG. Se guarda en el dispositivo.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end pt-2">
+                        <button onclick="saveBusinessConfig()" class="px-6 py-2.5 bg-brand-500 hover:bg-brand-600 text-white rounded-xl text-sm font-bold shadow-lg">
+                            Guardar Cambios
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Respaldo -->
+                <div class="bg-slate-800 rounded-2xl border border-slate-700 p-6 flex flex-col justify-between space-y-4">
+                    <div>
+                        <h3 class="font-bold text-lg border-b border-slate-700 pb-2">Copia de Seguridad</h3>
+                        <p class="text-xs text-slate-400 mt-2">Exporta toda tu información en un único archivo de respaldo.</p>
+                    </div>
+
+                    <div class="space-y-3">
+                        <button onclick="exportData()" class="w-full py-3 bg-brand-accent hover:bg-emerald-600 rounded-xl text-xs font-extrabold text-white flex items-center justify-center gap-2 shadow-lg">
+                            <i data-lucide="download" class="w-4 h-4"></i> EXPORTAR BASE DE DATOS
+                        </button>
+
+                        <div class="border-t border-slate-700/50 pt-3">
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">Importar Copia</label>
+                            <input type="file" id="import-file" class="hidden" onchange="importData(event)">
+                            <label for="import-file" class="w-full py-3 bg-slate-700 hover:bg-slate-600 rounded-xl text-xs font-bold text-slate-300 flex items-center justify-center gap-2 cursor-pointer shadow-sm">
+                                <i data-lucide="upload" class="w-4 h-4"></i> SELECCIONAR ARCHIVO JSON
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-red-950/20 p-3 rounded-xl border border-red-900/40 text-center">
+                        <p class="text-[10px] text-red-400 font-semibold">Toda tu información se almacena localmente en tu navegador. Recuerda hacer copias de seguridad regularmente.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="bg-slate-900 border-t border-slate-800 py-6 text-center text-xs text-slate-500 no-print">
+        <p>&copy; 2026 <span class="id-business-name">Prento3D</span> - Gestor de Impresión 3D Inteligente.</p>
+    </footer>
+
+    <!-- ================= SISTEMA DE MODALES E INTERFACES COMPLEMENTARIAS ================= -->
+
+    <!-- Modal de Confirmación Personalizado -->
+    <div id="modal-confirm" class="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm hidden">
+        <div class="bg-slate-800 w-full max-w-sm rounded-2xl border border-slate-700 p-6 space-y-4 shadow-2xl text-center">
+            <div class="w-12 h-12 rounded-full bg-red-500/10 text-red-500 flex items-center justify-center mx-auto">
+                <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+            </div>
+            <div>
+                <h3 class="text-lg font-bold text-slate-100" id="confirm-title">¿Confirmar Acción?</h3>
+                <p class="text-xs text-slate-400 mt-1" id="confirm-message">Esta acción no se puede deshacer.</p>
+            </div>
+            <div class="flex gap-3 pt-2">
+                <button id="btn-confirm-cancel" class="flex-1 py-2 bg-slate-700 hover:bg-slate-600 rounded-xl text-xs font-bold transition">Cancelar</button>
+                <button id="btn-confirm-action" class="flex-1 py-2 bg-red-500 hover:bg-red-600 text-white rounded-xl text-xs font-bold transition">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Control de Producción Interno -->
+    <div id="modal-production-sheet" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm hidden overflow-y-auto">
+        <div class="bg-slate-800 w-full max-w-2xl rounded-2xl border border-slate-700 p-6 space-y-4 max-h-[90vh] overflow-y-auto my-8">
+            <div class="flex justify-between items-center border-b border-slate-700 pb-3">
+                <h3 class="text-xl font-bold flex items-center gap-2">
+                    <i data-lucide="clipboard-list" class="text-brand-accent w-5 h-5"></i> 
+                    <span id="prod-sheet-modal-title">Nueva Ficha de Producción</span>
+                </h3>
+                <button onclick="closeProductionSheetModal()" class="text-slate-400 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="space-y-4">
+                <!-- Título y Cliente -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Nombre del Proyecto Personalizado</label>
+                        <input type="text" id="sh-title" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-100 focus:outline-none focus:ring-1 focus:ring-brand-500" placeholder="Ej: Casco Halo Master Chief Escala Real">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Cliente Solicitante</label>
+                        <select id="sh-client" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-100">
+                            <!-- Clientes por JS -->
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Lista de Filamentos Utilizados (Multi-Filamento) -->
+                <div class="space-y-2 border-t border-slate-700/50 pt-3">
+                    <div class="flex justify-between items-center">
+                        <label class="block text-xs font-bold text-slate-300 uppercase tracking-wide">1. Filamentos a Consumir</label>
+                        <button onclick="addFilamentRowToSheet()" class="text-xs text-brand-500 hover:underline flex items-center gap-1 font-bold">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Añadir Filamento
+                        </button>
+                    </div>
+                    <div id="sh-filaments-container" class="space-y-2">
+                        <!-- Filamentos consumidos por fila -->
+                    </div>
+                </div>
+
+                <!-- Lista de Accesorios y Material Extra -->
+                <div class="space-y-2 border-t border-slate-700/50 pt-3">
+                    <div class="flex justify-between items-center">
+                        <label class="block text-xs font-bold text-slate-300 uppercase tracking-wide">2. Accesorios, Tornillos o Insumos Especiales</label>
+                        <button onclick="addAccessoryRowToSheet()" class="text-xs text-brand-500 hover:underline flex items-center gap-1 font-bold">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i> Añadir Accesorio
+                        </button>
+                    </div>
+                    <div id="sh-accessories-container" class="space-y-2">
+                        <!-- Accesorios por fila -->
+                    </div>
+                </div>
+
+                <!-- Tiempos de Impresión precisos y Notas -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-slate-700/50 pt-3 text-slate-100">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 uppercase tracking-wide mb-2">3. Tiempo de Impresión Estimado</label>
+                        <div class="flex items-center gap-2">
+                            <div class="flex-1">
+                                <input type="number" id="sh-hours" min="0" value="0" oninput="calculateProductionSheetCosts()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-center font-bold text-slate-200">
+                                <span class="block text-center text-[10px] text-slate-500 mt-1">Horas</span>
+                            </div>
+                            <span class="text-lg font-bold text-slate-400">:</span>
+                            <div class="flex-1">
+                                <input type="number" id="sh-minutes" min="0" max="59" value="0" oninput="calculateProductionSheetCosts()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm text-center font-bold text-slate-200">
+                                <span class="block text-center text-[10px] text-slate-500 mt-1">Minutos</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 uppercase tracking-wide mb-2">Notas Privadas / Guía de Pasos</label>
+                        <textarea id="sh-notes" rows="3" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs focus:ring-1 focus:outline-none text-slate-100" placeholder="Ingresa los secretos técnicos de la pieza, trucos de lijado, temperaturas, soportes, etc."></textarea>
+                    </div>
+                </div>
+
+                <!-- CONFIGURACIÓN DE FIJACIÓN DE PRECIO (NUEVO) -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-slate-700/50 pt-3 text-slate-100">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 uppercase tracking-wide mb-2">4. Método de Fijación de Precio</label>
+                        <div class="flex bg-slate-900 p-1 rounded-xl border border-slate-700">
+                            <button type="button" onclick="setPriceMode('auto')" id="btn-price-auto" class="flex-1 py-2 text-xs font-bold rounded-lg transition-all bg-brand-500 text-white">
+                                Automático (Sugerido)
+                            </button>
+                            <button type="button" onclick="setPriceMode('manual')" id="btn-price-manual" class="flex-1 py-2 text-xs font-bold rounded-lg transition-all text-slate-400 hover:text-white">
+                                Manual (Ajuste Propio)
+                            </button>
+                        </div>
+                    </div>
+                    <div id="sh-manual-price-container" class="hidden">
+                        <label class="block text-xs font-bold text-slate-300 uppercase tracking-wide mb-2">Tu Precio Personalizado de Cobro ($)</label>
+                        <input type="number" id="sh-manual-price" oninput="calculateProductionSheetCosts()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-sm font-bold text-brand-accent focus:ring-2 focus:ring-brand-accent focus:outline-none" placeholder="Ej: 15000" value="0">
+                    </div>
+                </div>
+
+                <!-- Resumen Financiero Dinámico dentro de la ficha -->
+                <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-700/80 mt-4 grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
+                    <div>
+                        <span class="text-[9px] text-slate-500 uppercase font-bold">Costo Materiales</span>
+                        <p class="text-sm font-extrabold text-slate-300" id="sh-calc-mat-cost">$0.00</p>
+                    </div>
+                    <div>
+                        <span class="text-[9px] text-slate-500 uppercase font-bold">Costo Accesorios</span>
+                        <p class="text-sm font-extrabold text-slate-300" id="sh-calc-acc-cost">$0.00</p>
+                    </div>
+                    <div>
+                        <span class="text-[9px] text-slate-500 uppercase font-bold">Amortiz. & Energía</span>
+                        <p class="text-sm font-extrabold text-slate-300" id="sh-calc-wear-cost">$0.00</p>
+                    </div>
+                    <div class="bg-slate-800/80 p-1.5 rounded-lg border border-slate-700">
+                        <span class="text-[9px] text-brand-accent uppercase font-black">Costo Fab. Total</span>
+                        <p class="text-base font-black text-brand-accent" id="sh-calc-total-cost">$0.00</p>
+                    </div>
+                </div>
+
+                <!-- Precio de Venta Sugerido / Final -->
+                <div class="flex justify-between items-center bg-brand-500/10 border border-brand-500/30 p-3.5 rounded-xl">
+                    <div>
+                        <span class="text-xs font-bold text-slate-300 block" id="sh-final-price-label">Precio Final de Cobro Fijado</span>
+                        <span class="text-[10px] text-slate-400" id="sh-final-price-sub">Costo de fabricación + Margen del 150%</span>
+                    </div>
+                    <span class="text-2xl font-black text-brand-500" id="sh-calc-suggested-price">$0</span>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-3 pt-3 border-t border-slate-700">
+                <button onclick="closeProductionSheetModal()" class="px-4 py-2 bg-slate-700 hover:bg-slate-600 rounded-xl text-sm font-semibold">Cancelar</button>
+                <button onclick="saveProductionSheet()" class="px-4 py-2 bg-brand-accent hover:bg-emerald-600 text-white rounded-xl text-sm font-bold">Guardar Ficha Técnica</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 1. Modal Máquina -->
+    <div id="modal-machine" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm hidden">
+        <div class="bg-slate-800 w-full max-w-md rounded-2xl border border-slate-700 p-6 space-y-4">
+            <h3 class="text-xl font-bold" id="machine-modal-title">Nueva Impresora 3D</h3>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-1">Nombre / Identificador</label>
+                    <input type="text" id="m-name" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-sm focus:outline-none" placeholder="Ej: Ender 3 Neo">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-1">Modelo de Impresora</label>
+                    <input type="text" id="m-model" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-sm focus:outline-none" placeholder="Ej: Creality FDM">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-1">Estado de Impresora</label>
+                    <select id="m-status" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-sm focus:outline-none">
+                        <option value="Libre">Libre / En reposo</option>
+                        <option value="Imprimiendo">Imprimiendo</option>
+                        <option value="Mantenimiento">Mantenimiento / Calibrando</option>
+                    </select>
+                </div>
+            </div>
+            <div class="flex justify-end gap-3 pt-2">
+                <button onclick="closeMachineModal()" class="px-4 py-2 bg-slate-700 hover:bg-slate-600 rounded-xl text-sm font-semibold">Cancelar</button>
+                <button onclick="saveMachine()" class="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white rounded-xl text-sm font-bold">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Modal Filamento -->
+    <div id="modal-filament" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm hidden">
+        <div class="bg-slate-800 w-full max-w-md rounded-2xl border border-slate-700 p-6 space-y-4">
+            <h3 class="text-xl font-bold" id="filament-modal-title">Registrar Bobina</h3>
+            <div class="space-y-3">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Material</label>
+                        <input type="text" id="f-material" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-sm focus:outline-none" placeholder="Ej: PLA, PETG, ABS">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Color / Nombre</label>
+                        <input type="text" id="f-color" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-sm focus:outline-none" placeholder="Ej: Rojo Semimate">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Peso Restante (g)</label>
+                        <input type="number" id="f-weight" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-sm focus:outline-none" placeholder="Ej: 850">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Costo por Kg ($)</label>
+                        <input type="number" id="f-cost" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-sm focus:outline-none" placeholder="Ej: 14000">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-1">Marca / Proveedor</label>
+                    <input type="text" id="f-brand" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-sm focus:outline-none" placeholder="Ej: Grilon3">
+                </div>
+            </div>
+            <div class="flex justify-end gap-3 pt-2">
+                <button onclick="closeFilamentModal()" class="px-4 py-2 bg-slate-700 hover:bg-slate-600 rounded-xl text-sm font-semibold">Cancelar</button>
+                <button onclick="saveFilament()" class="px-4 py-2 bg-brand-accent hover:bg-emerald-600 text-white rounded-xl text-sm font-bold">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. Modal Catálogo -->
+    <div id="modal-product" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm hidden">
+        <div class="bg-slate-800 w-full max-w-md rounded-2xl border border-slate-700 p-6 space-y-4">
+            <h3 class="text-xl font-bold" id="product-modal-title">Registrar Nuevo Producto</h3>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-1">Nombre del Modelo</label>
+                    <input type="text" id="p-name" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-sm text-slate-100" placeholder="Ej: Soporte Gamer">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Peso Estimado (g)</label>
+                        <input type="number" id="p-weight" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-sm text-slate-100" placeholder="120">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Horas de Impresión</label>
+                        <input type="number" id="p-hours" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-sm text-slate-100" placeholder="6">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Precio Sugerido ($)</label>
+                        <input type="number" id="p-price" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-sm text-slate-100" placeholder="3500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Categoría</label>
+                        <input type="text" id="p-category" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-sm text-slate-100" placeholder="Soportes, Deco, etc.">
+                    </div>
+                </div>
+            </div>
+            <div class="flex justify-end gap-3 pt-2">
+                <button onclick="closeProductModal()" class="px-4 py-2 bg-slate-700 hover:bg-slate-600 rounded-xl text-sm font-semibold">Cancelar</button>
+                <button onclick="saveProduct()" class="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white rounded-xl text-sm font-bold">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. Modal Clientes -->
+    <div id="modal-client" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm hidden">
+        <div class="bg-slate-800 w-full max-w-md rounded-2xl border border-slate-700 p-6 space-y-4">
+            <h3 class="text-xl font-bold" id="client-modal-title">Ficha de Cliente</h3>
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-1">Nombre Completo</label>
+                    <input type="text" id="c-name" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-sm text-slate-100" placeholder="Ej: Carlos Pérez">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-1">Número de Celular</label>
+                    <input type="text" id="c-phone" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-sm text-slate-100" placeholder="+54 9 11 ...">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-1">Notas de Cliente</label>
+                    <textarea id="c-notes" rows="2" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-sm text-slate-100" placeholder="Ej: Prefiere entregas por la tarde."></textarea>
+                </div>
+            </div>
+            <div class="flex justify-end gap-3 pt-2">
+                <button onclick="closeClientModal()" class="px-4 py-2 bg-slate-700 hover:bg-slate-600 rounded-xl text-sm font-semibold">Cancelar</button>
+                <button onclick="saveClient()" class="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white rounded-xl text-sm font-bold">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. Modal Nueva Venta (Multiproducto) -->
+    <div id="modal-order" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm hidden overflow-y-auto">
+        <div class="bg-slate-800 w-full max-w-xl rounded-2xl border border-slate-700 p-6 space-y-4 max-h-[90vh] overflow-y-auto my-8">
+            <h3 class="text-xl font-bold" id="order-modal-title">Registrar Nueva Venta</h3>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-400 mb-1">Cliente Asociado</label>
+                    <select id="o-client" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-sm focus:outline-none">
+                        <!-- Clientes por JS -->
+                    </select>
+                </div>
+
+                <div class="space-y-2 border-t border-slate-700 pt-3">
+                    <div class="flex justify-between items-center">
+                        <label class="block text-xs font-bold text-slate-300 uppercase tracking-wide">Productos Adquiridos</label>
+                        <button onclick="addProductRow()" class="text-xs text-brand-500 hover:underline flex items-center gap-1">
+                            <i data-lucide="plus" class="w-3 h-3"></i> Agregar Producto
+                        </button>
+                    </div>
+
+                    <div id="order-products-container" class="space-y-2">
+                        <!-- Filas dinámicas -->
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 border-t border-slate-700 pt-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Estado de Pedido</label>
+                        <select id="o-status" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-sm">
+                            <option value="Pendiente">Pendiente</option>
+                            <option value="Imprimiendo">Imprimiendo</option>
+                            <option value="Terminado">Terminado</option>
+                            <option value="Entregado">Entregado</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Método de Pago</label>
+                        <select id="o-payment-method" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2 text-sm">
+                            <option value="Efectivo">Efectivo</option>
+                            <option value="Transferencia">Transferencia Bancaria</option>
+                            <option value="Mercado Pago">Mercado Pago / Billetera</option>
+                            <option value="Tarjeta">Tarjeta de Crédito/Débito</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Total ($)</label>
+                        <input type="number" id="o-total" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold text-slate-300" placeholder="0" readonly>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Seña ($)</label>
+                        <input type="number" id="o-deposit" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm" value="0" oninput="updatePaymentStatusFromValues()">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 mb-1">Estado Pago</label>
+                        <select id="o-payment-status" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-sm font-bold" onchange="autoAdjustDeposit()">
+                            <option value="Impago" class="text-red-400">Impago</option>
+                            <option value="Seña" class="text-amber-400">Seña / Parcial</option>
+                            <option value="Pagado" class="text-emerald-400">Pagado Total</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-3 pt-3 border-t border-slate-700">
+                <button onclick="closeOrderModal()" class="px-4 py-2 bg-slate-700 hover:bg-slate-600 rounded-xl text-sm font-semibold">Cancelar</button>
+                <button onclick="saveOrder()" class="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white rounded-xl text-sm font-bold">Registrar Pedido</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. Modal Gestor de Recibo Premium -->
+    <div id="modal-receipt" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm hidden overflow-y-auto">
+        <div class="bg-white text-slate-800 w-full max-w-xl rounded-2xl shadow-2xl p-8 relative space-y-6 my-8" id="receipt-modal-content">
+            
+            <!-- MARCA DE AGUA DEL LOGO EN EL FONDO -->
+            <div id="receipt-watermark" class="absolute inset-0 pointer-events-none opacity-[0.06] bg-center bg-no-repeat bg-contain m-12"></div>
+
+            <!-- ENCABEZADO -->
+            <div class="flex justify-between items-start gap-4 border-b pb-6 relative z-10">
+                <div class="space-y-1">
+                    <div class="flex items-center gap-2">
+                        <div id="receipt-logo-container" class="w-12 h-12 rounded-xl bg-slate-100 flex items-center justify-center text-slate-800 overflow-hidden border">
+                            <i data-lucide="box" class="w-6 h-6 text-slate-500" id="receipt-default-logo"></i>
+                            <img id="receipt-logo-preview" class="hidden w-full h-full object-cover" src="" alt="Logo">
+                        </div>
+                        <div>
+                            <h2 class="text-2xl font-black text-slate-900 tracking-tight" id="rc-biz-name">Prento3D</h2>
+                            <p class="text-[10px] text-slate-500 tracking-wider uppercase font-bold">Impresión 3D de alta definición</p>
+                        </div>
+                    </div>
+                    <div class="text-xs text-slate-500 pt-2">
+                        <p id="rc-biz-address">Dirección de tu Negocio</p>
+                        <p id="rc-biz-phone">WhatsApp: +00000000</p>
+                    </div>
+                </div>
+                <div class="text-right">
+                    <span class="inline-block px-3 py-1 bg-brand-50 text-brand-600 font-extrabold rounded-lg text-xs uppercase tracking-wider mb-2">Comprobante de Venta</span>
+                    <p class="text-xs text-slate-500">Nº Pedido: <span class="font-bold text-slate-800" id="rc-id">001</span></p>
+                    <p class="text-xs text-slate-500">Fecha: <span class="font-bold text-slate-800" id="rc-date">--/--/----</span></p>
+                </div>
+            </div>
+
+            <!-- DATOS CLIENTE -->
+            <div class="bg-slate-50 p-4 rounded-xl border border-slate-100 space-y-1 relative z-10 text-xs">
+                <h4 class="font-bold text-slate-700 uppercase tracking-wider text-[10px]">Información del Cliente</h4>
+                <p class="text-sm font-bold text-slate-900" id="rc-client-name">Nombre Cliente</p>
+                <p class="text-slate-500" id="rc-client-phone">Contacto: +00 000 0000</p>
+            </div>
+
+            <!-- DETALLES TABLA -->
+            <div class="space-y-2 relative z-10">
+                <table class="w-full text-left text-xs">
+                    <thead>
+                        <tr class="text-slate-500 border-b border-slate-200 uppercase text-[10px] font-bold">
+                            <th class="py-2">Producto / Modelo</th>
+                            <th class="py-2 text-center">Cant</th>
+                            <th class="py-2 text-right">Precio Unit</th>
+                            <th class="py-2 text-right">Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rc-products-list" class="divide-y divide-slate-100">
+                        <!-- Productos -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- TOTALES -->
+            <div class="border-t pt-4 relative z-10 grid grid-cols-2 gap-4">
+                <div class="space-y-1 text-xs">
+                    <p class="text-slate-500">Método de Pago: <span class="font-semibold text-slate-800" id="rc-payment-method">Efectivo</span></p>
+                    <p class="text-slate-500">Estado de Pago: <span class="px-2 py-0.5 rounded text-[10px] font-bold" id="rc-payment-status">--</span></p>
+                    <p class="text-slate-500">Estado del Pedido: <span class="font-semibold text-slate-800" id="rc-order-status">Pendiente</span></p>
+                </div>
+                <div class="space-y-1 text-right text-xs">
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">Subtotal:</span>
+                        <span class="font-bold text-slate-800" id="rc-subtotal">$0.00</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-slate-500">Seña / Pago Parcial:</span>
+                        <span class="font-bold text-amber-600" id="rc-deposit">$0.00</span>
+                    </div>
+                    <div class="flex justify-between text-base font-black text-slate-900 border-t pt-2">
+                        <span>Saldo Restante:</span>
+                        <span class="text-brand-600" id="rc-balance">$0.00</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PIE -->
+            <div class="text-center pt-6 border-t text-xs text-slate-400 italic relative z-10">
+                <p id="rc-footer-text">¡Gracias por confiar en nuestra ingeniería 3D!</p>
+                <p class="text-[9px] text-slate-300 mt-2">Prento3D Business Manager - 2026</p>
+            </div>
+
+            <!-- ACCIONES RECIBO -->
+            <div class="no-print flex justify-end gap-3 pt-4 border-t border-slate-200">
+                <button onclick="closeReceiptModal()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-xl text-sm font-semibold">Cerrar</button>
+                <button onclick="window.print()" class="px-4 py-2 bg-brand-500 hover:bg-brand-600 text-white rounded-xl text-sm font-bold flex items-center gap-1">
+                    <i data-lucide="printer" class="w-4 h-4"></i> Imprimir / PDF
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICACIÓN -->
+    <div id="toast-notification" class="fixed bottom-4 right-4 z-[99] bg-slate-800 border-l-4 border-brand-500 p-4 rounded-xl shadow-2xl transition-all duration-300 transform translate-y-20 opacity-0 flex items-center gap-3">
+        <div class="w-8 h-8 rounded-full bg-brand-500/10 flex items-center justify-center text-brand-500">
+            <i data-lucide="check-circle" class="w-5 h-5"></i>
+        </div>
+        <div>
+            <p class="text-xs font-semibold text-slate-400">Notificación</p>
+            <p class="text-sm font-bold text-slate-100" id="toast-message">Operación exitosa</p>
+        </div>
+    </div>
+
+
+    <!-- ================= CONTROLADOR LÓGICO DE LA APP ================= -->
+    <script>
+        // ESTADO DE LA BASE DE DATOS LOCAL
+        let appState = {
+            businessName: "Prento3D",
+            businessPhone: "+54 9 11 2345-6789",
+            businessAddress: "Buenos Aires, Argentina",
+            businessCurrency: "$",
+            businessFooter: "¡Gracias por confiar en nuestra ingeniería 3D!",
+            businessLogo: "", 
+            machines: [
+                { id: "m1", name: "Ender 3 S1", model: "Creality FDM", status: "Libre" },
+                { id: "m2", name: "Arcturus-9", model: "Klipper CoreXY", status: "Imprimiendo" },
+                { id: "m3", name: "Saturn 3 Ultra", model: "Elegoo Resina", status: "Mantenimiento" }
+            ],
+            filaments: [
+                { id: "f1", material: "PLA", color: "Negro Jet", weight: 950, cost: 13500, brand: "Grilon3" },
+                { id: "f2", material: "PLA", color: "Rojo Semimate", weight: 420, cost: 14000, brand: "Printalot" },
+                { id: "f3", material: "PETG", color: "Cian Translúcido", weight: 1000, cost: 15500, brand: "3DMax" }
+            ],
+            products: [
+                { id: "p1", name: "Soporte Gamer de Mesa", weight: 120, hours: 5, price: 3800, category: "Soportes" },
+                { id: "p2", name: "Dragón Articulado XL", weight: 280, hours: 14, price: 7900, category: "Articulados" },
+                { id: "p3", name: "Maceta Geométrica Facetada", weight: 90, hours: 4, price: 2900, category: "Decoración" }
+            ],
+            clients: [
+                { id: "c1", name: "Gastón Fernández", phone: "+54 9 11 6543-2109", notes: "Cliente de piezas decorativas y cosplay" },
+                { id: "c2", name: "Marina Scalise", phone: "+54 9 11 9876-5432", notes: "Encargó llaveros corporativos para empresa" }
+            ],
+            orders: [
+                {
+                    id: "ped-101",
+                    clientId: "c1",
+                    date: "2026-06-15",
+                    products: [
+                        { productId: "p1", quantity: 2, price: 3800 },
+                        { productId: "p3", quantity: 1, price: 2900 }
+                    ],
+                    status: "Terminado",
+                    paymentStatus: "Seña",
+                    paymentMethod: "Transferencia",
+                    deposit: 5000,
+                    total: 10500
+                }
+            ],
+            productionSheets: [
+                {
+                    id: "sh-1",
+                    title: "Casco Cosplay Iron Man",
+                    clientId: "c1",
+                    filaments: [
+                        { filamentId: "f1", weight: 350 },
+                        { filamentId: "f2", weight: 150 }
+                    ],
+                    accessories: [
+                        { name: "Insertos de bronce M3", quantity: 12, unitCost: 180 },
+                        { name: "Lentes con Leds azules", quantity: 1, unitCost: 2800 },
+                        { name: "Imanes de Neodimio 5mm", quantity: 8, unitCost: 350 }
+                    ],
+                    hours: 22,
+                    minutes: 45,
+                    notes: "Temperatura ideal 205C. Capa 0.2mm. Lijar con lija al agua 320 antes del primer fondo. Los imanes van pegados con cianoacrilato.",
+                    totalCost: 11250,
+                    suggestedPrice: 28125,
+                    priceMode: "auto",
+                    manualPrice: 0,
+                    finalPrice: 28125
+                }
+            ],
+            costSettings: {
+                power: 1.50,
+                depreciation: 2.00,
+                labor: 5.00,
+                margin: 150
+            }
+        };
+
+        // VARIABLES AUXILIARES DE EDICIÓN
+        let editingMachineId = null;
+        let editingFilamentId = null;
+        let editingProductId = null;
+        let editingClientId = null;
+        let editingOrderId = null;
+        let editingProductionSheetId = null;
+
+        // ESTADO DE PRECIO DE FICHA TÉCNICA
+        let shPriceMode = 'auto'; // 'auto' o 'manual'
+
+        // CALLBACK DE CONFIRMACIÓN PERSISTENTE
+        let confirmActionCallback = null;
+
+        // INICIALIZACIÓN
+        window.addEventListener('DOMContentLoaded', () => {
+            const savedState = localStorage.getItem('prento3d_state_v1');
+            if (savedState) {
+                try {
+                    const parsed = JSON.parse(savedState);
+                    if (!parsed.productionSheets) {
+                        parsed.productionSheets = [];
+                    }
+                    appState = parsed;
+                } catch (e) {
+                    console.error("Error al restaurar base de datos.");
+                }
+            }
+            
+            document.getElementById('btn-confirm-cancel').addEventListener('click', closeConfirmModal);
+            document.getElementById('btn-confirm-action').addEventListener('click', triggerConfirmAction);
+
+            applyBusinessTheme();
+            renderAll();
+            lucide.createIcons();
+            updateCalcCosts();
+        });
+
+        // MODAL DE CONFIRMACIÓN PERSONALIZADO
+        function showCustomConfirm(title, message, callbackAction) {
+            document.getElementById('confirm-title').innerText = title;
+            document.getElementById('confirm-message').innerText = message;
+            confirmActionCallback = callbackAction;
+            document.getElementById('modal-confirm').classList.remove('hidden');
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('modal-confirm').classList.add('hidden');
+            confirmActionCallback = null;
+        }
+
+        function triggerConfirmAction() {
+            if (confirmActionCallback) {
+                confirmActionCallback();
+            }
+            closeConfirmModal();
+        }
+
+        // CONTROLADOR DE TABS / VISTAS
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.add('hidden'));
+            document.getElementById(`panel-${tabId}`).classList.remove('hidden');
+
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.className = "tab-btn px-3 py-2 rounded-lg text-sm font-medium text-slate-300 hover:bg-slate-700 transition-all duration-200 flex items-center gap-2";
+            });
+            const activeBtn = document.getElementById(`tab-${tabId}`);
+            if (activeBtn) {
+                activeBtn.className = "tab-btn px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 flex items-center gap-2 bg-brand-500 text-white";
+            }
+        }
+
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobile-menu');
+            menu.classList.toggle('hidden');
+        }
+
+        // TEMA Y LOGO
+        function applyBusinessTheme() {
+            document.querySelectorAll('.id-business-name').forEach(el => {
+                el.innerText = appState.businessName;
+            });
+
+            const defaultIcon = document.getElementById('default-logo-icon');
+            const navPreview = document.getElementById('nav-logo-preview');
+            const placeholderIcon = document.getElementById('logo-placeholder-icon');
+            const configPreview = document.getElementById('logo-preview-element');
+            const rcDefaultLogo = document.getElementById('receipt-default-logo');
+            const rcPreview = document.getElementById('receipt-logo-preview');
+            const rcWatermark = document.getElementById('receipt-watermark');
+
+            if (appState.businessLogo) {
+                if (defaultIcon) defaultIcon.classList.add('hidden');
+                if (navPreview) {
+                    navPreview.src = appState.businessLogo;
+                    navPreview.classList.remove('hidden');
+                }
+                if (placeholderIcon) placeholderIcon.classList.add('hidden');
+                if (configPreview) {
+                    configPreview.src = appState.businessLogo;
+                    configPreview.classList.remove('hidden');
+                }
+                if (rcDefaultLogo) rcDefaultLogo.classList.add('hidden');
+                if (rcPreview) {
+                    rcPreview.src = appState.businessLogo;
+                    rcPreview.classList.remove('hidden');
+                }
+                if (rcWatermark) {
+                    rcWatermark.style.backgroundImage = `url(${appState.businessLogo})`;
+                }
+            } else {
+                if (defaultIcon) defaultIcon.classList.remove('hidden');
+                if (navPreview) navPreview.classList.add('hidden');
+                if (placeholderIcon) placeholderIcon.classList.remove('hidden');
+                if (configPreview) configPreview.classList.add('hidden');
+                if (rcDefaultLogo) rcDefaultLogo.classList.remove('hidden');
+                if (rcPreview) rcPreview.classList.add('hidden');
+                if (rcWatermark) rcWatermark.style.backgroundImage = 'none';
+            }
+
+            document.getElementById('cfg-biz-name').value = appState.businessName;
+            document.getElementById('cfg-biz-phone').value = appState.businessPhone;
+            document.getElementById('cfg-biz-address').value = appState.businessAddress;
+            document.getElementById('cfg-biz-currency').value = appState.businessCurrency;
+            document.getElementById('cfg-biz-footer').value = appState.businessFooter;
+
+            document.getElementById('cfg-power').value = appState.costSettings.power;
+            document.getElementById('cfg-depreciation').value = appState.costSettings.depreciation;
+            document.getElementById('cfg-labor').value = appState.costSettings.labor;
+            document.getElementById('cfg-margin').value = appState.costSettings.margin;
+            document.getElementById('margin-val').innerText = appState.costSettings.margin + '%';
+        }
+
+        function saveToLocalStorage() {
+            localStorage.setItem('prento3d_state_v1', JSON.stringify(appState));
+        }
+
+        function showToast(message, error = false) {
+            const toast = document.getElementById('toast-notification');
+            const msgEl = document.getElementById('toast-message');
+            msgEl.innerText = message;
+            if (error) {
+                toast.classList.add('border-red-500');
+                toast.classList.remove('border-brand-500');
+            } else {
+                toast.classList.add('border-brand-500');
+                toast.classList.remove('border-red-500');
+            }
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        // RENDERS GENERALES
+        function renderAll() {
+            renderDashboard();
+            renderMachinesAndFilaments();
+            renderProducts();
+            renderClients();
+            renderOrders();
+            renderProductionSheets();
+            populateSelectors();
+        }
+
+        function renderDashboard() {
+            const totalIngresos = appState.orders
+                .filter(o => o.paymentStatus === 'Pagado')
+                .reduce((sum, o) => sum + o.total, 0);
+            
+            document.getElementById('kpi-ingresos').innerText = `${appState.businessCurrency}${totalIngresos.toLocaleString()}`;
+
+            const activeOrders = appState.orders.filter(o => o.status !== 'Entregado').length;
+            document.getElementById('kpi-pedidos').innerText = activeOrders;
+
+            const totalImpresoras = appState.machines.length;
+            const impUsando = appState.machines.filter(m => m.status === 'Imprimiendo').length;
+            document.getElementById('kpi-impresoras').innerText = `${impUsando} / ${totalImpresoras}`;
+
+            const totalStockGr = appState.filaments.reduce((sum, f) => sum + f.weight, 0);
+            document.getElementById('kpi-filamento').innerText = `${(totalStockGr / 1000).toFixed(2)} kg`;
+
+            // Listado de pedidos recientes
+            const recentOrdersContainer = document.getElementById('dashboard-recent-orders');
+            recentOrdersContainer.innerHTML = '';
+            
+            const recent = [...appState.orders].reverse().slice(0, 5);
+            
+            if (recent.length === 0) {
+                recentOrdersContainer.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="py-4 text-center text-slate-500 text-xs">No hay pedidos registrados.</td>
+                    </tr>
+                `;
+            } else {
+                recent.forEach(order => {
+                    const client = appState.clients.find(c => c.id === order.clientId) || { name: 'Desconocido' };
+                    
+                    const payBadge = order.paymentStatus === 'Pagado' 
+                        ? 'bg-emerald-500/10 text-emerald-400' 
+                        : (order.paymentStatus === 'Seña' ? 'bg-amber-500/10 text-amber-400' : 'bg-red-500/10 text-red-400');
+                    
+                    const orderBadge = order.status === 'Entregado' 
+                        ? 'bg-blue-500/10 text-blue-400' 
+                        : (order.status === 'Terminado' ? 'bg-brand-accent/10 text-brand-accent' : (order.status === 'Imprimiendo' ? 'bg-indigo-500/10 text-indigo-400' : 'bg-slate-500/10 text-slate-400'));
+
+                    const details = order.products.map(op => {
+                        const prod = appState.products.find(p => p.id === op.productId);
+                        return prod ? `${prod.name} (x${op.quantity})` : `Prod (x${op.quantity})`;
+                    }).join(', ');
+
+                    const row = document.createElement('tr');
+                    row.className = "hover:bg-slate-700/20 text-xs";
+                    row.innerHTML = `
+                        <td class="py-3 px-2 font-bold text-slate-200">${client.name}</td>
+                        <td class="py-3 px-2 text-slate-400 truncate max-w-[150px]">${details}</td>
+                        <td class="py-3 px-2">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold ${payBadge}">${order.paymentStatus}</span>
+                        </td>
+                        <td class="py-3 px-2">
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold ${orderBadge}">${order.status}</span>
+                        </td>
+                        <td class="py-3 px-2 text-right font-black text-brand-500">${appState.businessCurrency}${order.total}</td>
+                    `;
+                    recentOrdersContainer.appendChild(row);
+                });
+            }
+
+            const dashMachines = document.getElementById('dashboard-machines-list');
+            dashMachines.innerHTML = '';
+            appState.machines.forEach(m => {
+                let statusColor = 'bg-brand-accent';
+                let statusText = 'Libre';
+                if (m.status === 'Imprimiendo') {
+                    statusColor = 'bg-indigo-500 animate-pulse';
+                    statusText = 'Imprimiendo';
+                } else if (m.status === 'Mantenimiento') {
+                    statusColor = 'bg-amber-500';
+                    statusText = 'Mantenimiento';
+                }
+
+                const item = document.createElement('div');
+                item.className = "flex items-center justify-between p-2.5 bg-slate-900/40 rounded-xl border border-slate-700/50";
+                item.innerHTML = `
+                    <div class="flex items-center gap-2">
+                        <span class="flex h-2 w-2 rounded-full ${statusColor}"></span>
+                        <div>
+                            <p class="text-xs font-bold text-slate-200">${m.name}</p>
+                            <p class="text-[10px] text-slate-500">${m.model}</p>
+                        </div>
+                    </div>
+                    <span class="text-[10px] uppercase tracking-wider font-extrabold text-slate-400">${statusText}</span>
+                `;
+                dashMachines.appendChild(item);
+            });
+        }
+
+        // CONTROL DE PRODUCCIÓN: FICHAS TÉCNICAS
+        function renderProductionSheets() {
+            const grid = document.getElementById('production-sheets-grid');
+            grid.innerHTML = '';
+
+            const searchVal = document.getElementById('production-sheet-search').value.toLowerCase();
+            const filtered = appState.productionSheets.filter(sh => {
+                const client = appState.clients.find(c => c.id === sh.clientId) || { name: 'Desconocido' };
+                return sh.title.toLowerCase().includes(searchVal) || client.name.toLowerCase().includes(searchVal);
+            });
+
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full text-center py-12 text-slate-500 text-sm bg-slate-800 rounded-2xl border border-slate-700">
+                        No hay fichas de control técnico que coincidan.
+                    </div>
+                `;
+                return;
+            }
+
+            filtered.forEach(sh => {
+                const client = appState.clients.find(c => c.id === sh.clientId) || { name: 'Sin Cliente Asociado' };
+                
+                // Lista de filamentos consumidos en texto rápido
+                let filText = '';
+                sh.filaments.forEach(sf => {
+                    const fil = appState.filaments.find(f => f.id === sf.filamentId);
+                    if (fil) {
+                        filText += `<span class="inline-block px-2 py-1 bg-slate-900/60 text-[10px] text-brand-500 font-semibold rounded border border-slate-700">${fil.material} ${fil.color} (${sf.weight}g)</span> `;
+                    }
+                });
+
+                // Accesorios extras
+                let accCount = sh.accessories ? sh.accessories.length : 0;
+
+                // Etiqueta de Modo de Precio (Manual vs Auto)
+                const isManual = sh.priceMode === 'manual';
+                const priceModeBadge = isManual 
+                    ? '<span class="px-2 py-0.5 bg-amber-500/10 text-amber-400 text-[9px] rounded font-bold border border-amber-500/20">Precio Ajustado Manual</span>'
+                    : '<span class="px-2 py-0.5 bg-brand-500/10 text-brand-500 text-[9px] rounded font-bold border border-brand-500/20">Precio Auto (Costos + Margen)</span>';
+
+                const card = document.createElement('div');
+                card.className = "bg-slate-800 rounded-2xl border border-slate-700 p-5 flex flex-col justify-between hover:border-brand-accent transition-all duration-300 shadow-md relative";
+                card.innerHTML = `
+                    <div class="space-y-3">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <span class="text-[10px] font-extrabold text-brand-accent uppercase tracking-widest flex items-center gap-1">
+                                    <i data-lucide="clipboard-list" class="w-3.5 h-3.5"></i> Ficha de Control
+                                </span>
+                                <h3 class="font-extrabold text-slate-100 text-lg mt-1 line-clamp-2 leading-snug">${sh.title}</h3>
+                                <p class="text-xs text-slate-400 mt-1">Cliente: <span class="text-slate-200 font-semibold">${client.name}</span></p>
+                            </div>
+                        </div>
+
+                        <!-- Tiempo de Impresión preciso -->
+                        <div class="flex items-center gap-1.5 bg-slate-900/40 px-3 py-1.5 rounded-lg border border-slate-700 text-xs w-fit">
+                            <i data-lucide="clock" class="w-4 h-4 text-amber-500"></i>
+                            <span class="text-slate-300 font-semibold">Impresión: ${sh.hours}h ${sh.minutes}m</span>
+                        </div>
+
+                        <!-- Filamentos consumidos -->
+                        <div class="space-y-1">
+                            <span class="text-[10px] text-slate-500 uppercase font-bold block">Filamentos aplicados:</span>
+                            <div class="flex flex-wrap gap-1">
+                                ${filText || '<span class="text-xs text-slate-500">Ninguno registrado</span>'}
+                            </div>
+                        </div>
+
+                        <!-- Detalle Accesorios e Insumos -->
+                        <div class="text-xs text-slate-400 bg-slate-900/30 p-2.5 rounded-xl border border-slate-700/50">
+                            <div class="flex justify-between font-bold text-slate-300 mb-1 border-b border-slate-700 pb-1">
+                                <span>Accesorios / Insumos</span>
+                                <span class="text-brand-accent">${accCount} agregados</span>
+                            </div>
+                            <div class="space-y-0.5 text-[11px] max-h-20 overflow-y-auto">
+                                ${sh.accessories && sh.accessories.length > 0 
+                                    ? sh.accessories.map(a => `<p class="flex justify-between"><span>• ${a.name} (x${a.quantity})</span><span class="text-slate-300 font-semibold">${appState.businessCurrency}${(a.unitCost * a.quantity).toLocaleString()}</span></p>`).join('')
+                                    : '<p class="text-slate-500 italic">Sin accesorios adicionales</p>'
+                                }
+                            </div>
+                        </div>
+
+                        <!-- Notas Técnicas Privadas -->
+                        ${sh.notes 
+                            ? `<div class="p-2.5 bg-amber-500/5 border-l-2 border-amber-500 rounded text-[11px] text-slate-300 italic line-clamp-3">
+                                <strong>Nota Privada:</strong> ${sh.notes}
+                               </div>`
+                            : ''
+                        }
+                    </div>
+
+                    <!-- Pie con Costo Real, Margen de Ganancia y Acciones Inteligentes -->
+                    <div class="border-t border-slate-700/60 pt-4 mt-4 space-y-4">
+                        
+                        <div class="flex flex-col gap-2 bg-slate-900/40 p-3 rounded-xl border border-slate-700/30">
+                            <div class="flex justify-between items-center text-xs">
+                                <span class="text-slate-500 font-bold uppercase tracking-wider text-[9px]">Costo fabricación:</span>
+                                <span class="font-extrabold text-slate-300">${appState.businessCurrency}${sh.totalCost.toLocaleString()}</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-slate-500 font-bold uppercase tracking-wider text-[9px]">Monto Final de Cobro:</span>
+                                <span class="text-lg font-black text-brand-500">${appState.businessCurrency}${(sh.finalPrice || sh.suggestedPrice).toLocaleString()}</span>
+                            </div>
+                            <div class="mt-1 flex justify-center">
+                                ${priceModeBadge}
+                            </div>
+                        </div>
+
+                        <!-- Acciones directas integradas -->
+                        <div class="flex justify-between items-center text-xs">
+                            <div class="flex gap-1">
+                                <button onclick="convertSheetToOrder('${sh.id}')" class="px-2 py-1.5 bg-brand-500/10 hover:bg-brand-500 hover:text-white rounded border border-brand-500/20 text-brand-500 font-bold transition flex items-center gap-1" title="Convertir a Venta">
+                                    <i data-lucide="shopping-cart" class="w-3.5 h-3.5"></i> Vender
+                                </button>
+                                <button onclick="publishSheetToCatalog('${sh.id}')" class="px-2 py-1.5 bg-brand-accent/10 hover:bg-brand-accent hover:text-white rounded border border-brand-accent/20 text-brand-accent font-bold transition flex items-center gap-1" title="Añadir a Catálogo de Productos">
+                                    <i data-lucide="layers" class="w-3.5 h-3.5"></i> Publicar
+                                </button>
+                            </div>
+
+                            <div class="flex gap-1.5">
+                                <button onclick="editProductionSheet('${sh.id}')" class="text-slate-400 hover:text-white p-1 rounded hover:bg-slate-700 transition">
+                                    <i data-lucide="edit-3" class="w-4 h-4"></i>
+                                </button>
+                                <button onclick="deleteProductionSheet('${sh.id}')" class="text-red-400 hover:text-red-300 p-1 rounded hover:bg-slate-700 transition">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+            lucide.createIcons();
+        }
+
+        function renderMachinesAndFilaments() {
+            const mGrid = document.getElementById('machines-grid');
+            mGrid.innerHTML = '';
+            
+            appState.machines.forEach(m => {
+                let statusClass = 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400';
+                let icon = 'play';
+                if (m.status === 'Imprimiendo') {
+                    statusClass = 'bg-indigo-500/10 border-indigo-500/20 text-indigo-400';
+                    icon = 'activity';
+                } else if (m.status === 'Mantenimiento') {
+                    statusClass = 'bg-amber-500/10 border-amber-500/20 text-amber-500';
+                    icon = 'wrench';
+                }
+
+                const card = document.createElement('div');
+                card.className = "bg-slate-800 rounded-2xl border border-slate-700 p-5 space-y-4 flex flex-col justify-between";
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <h4 class="font-extrabold text-slate-100 text-lg">${m.name}</h4>
+                                <span class="text-xs text-slate-400">${m.model}</span>
+                            </div>
+                            <div class="p-2 rounded-xl ${statusClass}">
+                                <i data-lucide="${icon}" class="w-5 h-5"></i>
+                            </div>
+                        </div>
+
+                        <div class="mt-4">
+                            <label class="block text-[10px] text-slate-500 uppercase font-extrabold tracking-wider mb-1">Estado Actual</label>
+                            <select onchange="updateMachineStatus('${m.id}', this.value)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs focus:ring-1 focus:ring-brand-500 text-slate-100">
+                                <option value="Libre" ${m.status === 'Libre' ? 'selected' : ''}>Libre / Disponible</option>
+                                <option value="Imprimiendo" ${m.status === 'Imprimiendo' ? 'selected' : ''}>Trabajando (Imprimiendo)</option>
+                                <option value="Mantenimiento" ${m.status === 'Mantenimiento' ? 'selected' : ''}>Mantenimiento / Pausa</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end gap-2 pt-3 border-t border-slate-700/50 mt-2">
+                        <button onclick="editMachine('${m.id}')" class="text-slate-400 hover:text-white p-1 rounded hover:bg-slate-700 transition">
+                            <i data-lucide="edit-3" class="w-4 h-4"></i>
+                        </button>
+                        <button onclick="deleteMachine('${m.id}')" class="text-red-400 hover:text-red-300 p-1 rounded hover:bg-slate-700 transition">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                `;
+                mGrid.appendChild(card);
+            });
+
+            const fGrid = document.getElementById('filaments-grid');
+            fGrid.innerHTML = '';
+            
+            appState.filaments.forEach(f => {
+                const stockPct = Math.min(100, Math.max(0, (f.weight / 1000) * 100));
+                let colorBar = 'bg-brand-500';
+                if (stockPct < 20) colorBar = 'bg-red-500';
+                else if (stockPct < 50) colorBar = 'bg-amber-500';
+
+                const card = document.createElement('div');
+                card.className = "bg-slate-800 rounded-2xl border border-slate-700 p-4 space-y-4";
+                card.innerHTML = `
+                    <div class="flex items-start justify-between">
+                        <div>
+                            <span class="px-2 py-0.5 bg-slate-700 text-slate-300 font-bold rounded text-[9px] uppercase tracking-wider">${f.material}</span>
+                            <h4 class="font-bold text-slate-100 text-base mt-1">${f.color}</h4>
+                            <p class="text-[10px] text-slate-500">Marca: ${f.brand}</p>
+                        </div>
+                        <div class="text-right">
+                            <p class="font-extrabold text-brand-accent text-sm">${f.weight}g</p>
+                            <p class="text-[9px] text-slate-500">Restante</p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-[10px] text-slate-400">
+                            <span>Bobina al ${stockPct.toFixed(0)}%</span>
+                            <span>1 kg máx</span>
+                        </div>
+                        <div class="w-full bg-slate-900 h-2 rounded-full overflow-hidden">
+                            <div class="h-full ${colorBar}" style="width: ${stockPct}%"></div>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-between items-center pt-2 border-t border-slate-700/50">
+                        <span class="text-[10px] text-slate-400">Costo: ${appState.businessCurrency}${f.cost}/kg</span>
+                        <div class="flex gap-1">
+                            <button onclick="editFilament('${f.id}')" class="text-slate-400 hover:text-white p-1 rounded hover:bg-slate-700 transition">
+                                <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button onclick="deleteFilament('${f.id}')" class="text-red-400 hover:text-red-300 p-1 rounded hover:bg-slate-700 transition">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+                fGrid.appendChild(card);
+            });
+            lucide.createIcons();
+        }
+
+        function renderProducts() {
+            const pGrid = document.getElementById('products-grid');
+            pGrid.innerHTML = '';
+
+            appState.products.forEach(p => {
+                const card = document.createElement('div');
+                card.className = "bg-slate-800 rounded-2xl border border-slate-700 p-5 flex flex-col justify-between hover:scale-[1.02] hover:border-slate-600 transition-all duration-300 group shadow-sm";
+                card.innerHTML = `
+                    <div class="space-y-3">
+                        <div class="flex justify-between items-start">
+                            <span class="px-2 py-0.5 bg-brand-500/10 text-brand-500 font-bold text-[9px] rounded uppercase tracking-wider">${p.category || 'Varios'}</span>
+                            <div class="text-right">
+                                <span class="block text-lg font-black text-brand-accent">${appState.businessCurrency}${p.price}</span>
+                                <span class="text-[9px] text-slate-500 uppercase font-bold">Precio venta</span>
+                            </div>
+                        </div>
+
+                        <div>
+                            <h4 class="font-extrabold text-slate-100 text-base line-clamp-2 leading-snug">${p.name}</h4>
+                        </div>
+
+                        <div class="grid grid-cols-2 gap-2 bg-slate-900/50 p-2.5 rounded-xl border border-slate-700/30 text-xs">
+                            <div class="flex items-center gap-1.5">
+                                <i data-lucide="weight" class="w-3.5 h-3.5 text-slate-500"></i>
+                                <div>
+                                    <p class="text-[9px] text-slate-500 uppercase leading-none">Peso</p>
+                                    <span class="font-bold text-slate-300 text-[11px]">${p.weight}g</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <i data-lucide="clock" class="w-3.5 h-3.5 text-slate-500"></i>
+                                <div>
+                                    <p class="text-[9px] text-slate-500 uppercase leading-none">Horas</p>
+                                    <span class="font-bold text-slate-300 text-[11px]">${p.hours}h</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-between items-center pt-3 border-t border-slate-700/50 mt-4">
+                        <button onclick="addToSimByProduct('${p.id}')" class="text-xs text-brand-500 hover:underline flex items-center gap-1">
+                            <i data-lucide="calculator" class="w-3 h-3"></i> Simular Costo
+                        </button>
+                        <div class="flex gap-1">
+                            <button onclick="editProduct('${p.id}')" class="text-slate-400 hover:text-white p-1 rounded hover:bg-slate-700 transition">
+                                <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button onclick="deleteProduct('${p.id}')" class="text-red-400 hover:text-red-300 p-1 rounded hover:bg-slate-700 transition">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+                pGrid.appendChild(card);
+            });
+            lucide.createIcons();
+        }
+
+        function renderClients() {
+            const tableBody = document.getElementById('clients-table-body');
+            tableBody.innerHTML = '';
+
+            const searchVal = document.getElementById('client-search').value.toLowerCase();
+            const filtered = appState.clients.filter(c => 
+                c.name.toLowerCase().includes(searchVal) || 
+                c.phone.toLowerCase().includes(searchVal)
+            );
+
+            if (filtered.length === 0) {
+                tableBody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="py-8 text-center text-slate-500 text-sm">No se encontraron clientes.</td>
+                    </tr>
+                `;
+                return;
+            }
+
+            filtered.forEach(c => {
+                const orderCount = appState.orders.filter(o => o.clientId === c.id).length;
+
+                const row = document.createElement('tr');
+                row.className = "hover:bg-slate-700/20";
+                row.innerHTML = `
+                    <td class="py-4 px-6 font-bold text-slate-200">${c.name}</td>
+                    <td class="py-4 px-6 text-slate-300">${c.phone || 'Sin registrar'}</td>
+                    <td class="py-4 px-6 text-slate-400 max-w-xs truncate">${c.notes || '-'}</td>
+                    <td class="py-4 px-6 text-center">
+                        <span class="px-2.5 py-1 bg-slate-900 rounded-lg text-xs font-bold text-slate-300 border border-slate-700/50">${orderCount} pedidos</span>
+                    </td>
+                    <td class="py-4 px-6 text-right">
+                        <div class="flex justify-end gap-2">
+                            <button onclick="editClient('${c.id}')" class="text-slate-400 hover:text-white p-1 rounded hover:bg-slate-700 transition">
+                                <i data-lucide="edit-3" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="deleteClient('${c.id}')" class="text-red-400 hover:text-red-300 p-1 rounded hover:bg-slate-700 transition">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                tableBody.appendChild(row);
+            });
+            lucide.createIcons();
+        }
+
+        function renderOrders() {
+            const container = document.getElementById('orders-list');
+            container.innerHTML = '';
+
+            const searchVal = document.getElementById('order-search').value.toLowerCase();
+            const filterStatus = document.getElementById('filter-order-status').value;
+            const filterPayment = document.getElementById('filter-payment-status').value;
+
+            const filtered = appState.orders.filter(o => {
+                const client = appState.clients.find(c => c.id === o.clientId) || { name: 'Desconocido' };
+                const matchSearch = client.name.toLowerCase().includes(searchVal) || 
+                                    o.products.some(op => {
+                                        const prod = appState.products.find(p => p.id === op.productId);
+                                        return prod && prod.name.toLowerCase().includes(searchVal);
+                                    });
+                const matchStatus = filterStatus === 'all' || o.status === filterStatus;
+                const matchPayment = filterPayment === 'all' || o.paymentStatus === filterPayment;
+
+                return matchSearch && matchStatus && matchPayment;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-12 text-slate-500 text-sm bg-slate-800 rounded-2xl border border-slate-700">
+                        No se encontraron registros de ventas.
+                    </div>
+                `;
+                return;
+            }
+
+            filtered.forEach(o => {
+                const client = appState.clients.find(c => c.id === o.clientId) || { name: 'Desconocido', phone: 'Sin número' };
+                
+                const payBadge = o.paymentStatus === 'Pagado' 
+                    ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' 
+                    : (o.paymentStatus === 'Seña' ? 'bg-amber-500/10 text-amber-400 border-amber-500/20' : 'bg-red-500/10 text-red-400 border-red-500/20');
+                
+                const statusBadge = o.status === 'Entregado' 
+                    ? 'bg-blue-500/10 text-blue-400 border-blue-500/20' 
+                    : (o.status === 'Terminado' ? 'bg-brand-accent/10 text-brand-accent border-brand-accent/20' : (o.status === 'Imprimiendo' ? 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20' : 'bg-slate-500/10 text-slate-400 border-slate-700'));
+
+                let itemsListHtml = '';
+                o.products.forEach(op => {
+                    const prod = appState.products.find(p => p.id === op.productId) || { name: 'Desconocido', price: op.price };
+                    itemsListHtml += `
+                        <div class="flex items-center justify-between text-xs text-slate-400 bg-slate-900/30 p-2 rounded-lg border border-slate-700/30">
+                            <span>${prod.name} <strong class="text-slate-200">x${op.quantity}</strong></span>
+                            <span class="font-semibold text-slate-300">${appState.businessCurrency}${(op.price * op.quantity).toLocaleString()}</span>
+                        </div>
+                    `;
+                });
+
+                const card = document.createElement('div');
+                card.className = "bg-slate-800 rounded-2xl border border-slate-700 p-5 space-y-4 hover:border-slate-600 transition-all";
+                card.innerHTML = `
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-slate-700/50">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-slate-900 border border-slate-700 flex items-center justify-center text-slate-400">
+                                <i data-lucide="user" class="w-5 h-5"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-extrabold text-slate-200 text-base">${client.name}</h4>
+                                <span class="text-xs text-slate-400">Cel: ${client.phone} | Fecha: ${o.date}</span>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap gap-2">
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-[10px] text-slate-500 uppercase font-bold">Estado:</span>
+                                <select onchange="updateOrderStatus('${o.id}', this.value)" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-slate-200 focus:outline-none">
+                                    <option value="Pendiente" ${o.status === 'Pendiente' ? 'selected' : ''}>Pendiente</option>
+                                    <option value="Imprimiendo" ${o.status === 'Imprimiendo' ? 'selected' : ''}>Imprimiendo</option>
+                                    <option value="Terminado" ${o.status === 'Terminado' ? 'selected' : ''}>Terminado</option>
+                                    <option value="Entregado" ${o.status === 'Entregado' ? 'selected' : ''}>Entregado</option>
+                                </select>
+                            </div>
+                            
+                            <div class="flex items-center gap-1.5">
+                                <span class="text-[10px] text-slate-500 uppercase font-bold">Pago:</span>
+                                <select onchange="updateOrderPaymentStatus('${o.id}', this.value)" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-slate-200 focus:outline-none">
+                                    <option value="Impago" ${o.paymentStatus === 'Impago' ? 'selected' : ''}>Impago</option>
+                                    <option value="Seña" ${o.paymentStatus === 'Seña' ? 'selected' : ''}>Seña</option>
+                                    <option value="Pagado" ${o.paymentStatus === 'Pagado' ? 'selected' : ''}>Pagado</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-1.5">
+                        ${itemsListHtml}
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-3 border-t border-slate-700/50 text-xs">
+                        <div class="flex gap-4">
+                            <div>
+                                <span class="text-slate-500">Monto Total:</span>
+                                <p class="font-extrabold text-sm text-brand-500">${appState.businessCurrency}${o.total.toLocaleString()}</p>
+                            </div>
+                            <div>
+                                <span class="text-slate-500">Seña:</span>
+                                <p class="font-semibold text-sm text-amber-500">${appState.businessCurrency}${(o.deposit || 0).toLocaleString()}</p>
+                            </div>
+                            <div>
+                                <span class="text-slate-500">Saldo Restante:</span>
+                                <p class="font-bold text-sm text-slate-300">${appState.businessCurrency}${(o.total - (o.deposit || 0)).toLocaleString()}</p>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-2">
+                            <button onclick="generateReceipt('${o.id}')" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 rounded-lg font-bold flex items-center gap-1.5 transition">
+                                <i data-lucide="receipt" class="w-4 h-4"></i> Generar Recibo
+                            </button>
+                            <button onclick="editOrder('${o.id}')" class="px-2 py-1.5 bg-slate-700 hover:bg-slate-600 rounded-lg transition text-slate-300 hover:text-white">
+                                <i data-lucide="edit-3" class="w-4 h-4"></i>
+                            </button>
+                            <button onclick="deleteOrder('${o.id}')" class="px-2 py-1.5 bg-red-950/20 border border-red-900/30 text-red-400 hover:bg-red-900/30 rounded-lg transition">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+            lucide.createIcons();
+        }
+
+        function populateSelectors() {
+            const clientSelect = document.getElementById('o-client');
+            const shClientSelect = document.getElementById('sh-client');
+            
+            clientSelect.innerHTML = '';
+            shClientSelect.innerHTML = '<option value="">-- Sin Cliente Especial / Consumo Propio --</option>';
+
+            appState.clients.forEach(c => {
+                const opt1 = document.createElement('option');
+                opt1.value = c.id;
+                opt1.innerText = c.name;
+                clientSelect.appendChild(opt1);
+
+                const opt2 = document.createElement('option');
+                opt2.value = c.id;
+                opt2.innerText = c.name;
+                shClientSelect.appendChild(opt2);
+            });
+
+            const filamentSelect = document.getElementById('calc-filament');
+            filamentSelect.innerHTML = '';
+            appState.filaments.forEach(f => {
+                const opt = document.createElement('option');
+                opt.value = f.id;
+                opt.innerText = `${f.material} ${f.color} (${f.brand})`;
+                filamentSelect.appendChild(opt);
+            });
+        }
+
+
+        // ================= OPERACIONES DE CONTROL DE PRODUCCIÓN INTERNO =================
+
+        function openProductionSheetModal() {
+            editingProductionSheetId = null;
+            document.getElementById('prod-sheet-modal-title').innerText = "Nueva Ficha de Producción";
+            
+            // Vaciar campos
+            document.getElementById('sh-title').value = '';
+            document.getElementById('sh-client').value = '';
+            document.getElementById('sh-hours').value = 0;
+            document.getElementById('sh-minutes').value = 0;
+            document.getElementById('sh-notes').value = '';
+            document.getElementById('sh-manual-price').value = 0;
+
+            document.getElementById('sh-filaments-container').innerHTML = '';
+            document.getElementById('sh-accessories-container').innerHTML = '';
+
+            // Fila inicial de filamento
+            addFilamentRowToSheet();
+
+            // Setear el modo de precio por defecto en 'auto'
+            setPriceMode('auto');
+
+            calculateProductionSheetCosts();
+            document.getElementById('modal-production-sheet').classList.remove('hidden');
+        }
+
+        function closeProductionSheetModal() {
+            document.getElementById('modal-production-sheet').classList.add('hidden');
+        }
+
+        // Alternar el método de precio entre automático o manual (NUEVO)
+        function setPriceMode(mode) {
+            shPriceMode = mode;
+            const btnAuto = document.getElementById('btn-price-auto');
+            const btnManual = document.getElementById('btn-price-manual');
+            const manualContainer = document.getElementById('sh-manual-price-container');
+            const finalPriceLabel = document.getElementById('sh-final-price-label');
+            const finalPriceSub = document.getElementById('sh-final-price-sub');
+
+            if (mode === 'auto') {
+                btnAuto.className = "flex-1 py-2 text-xs font-bold rounded-lg transition-all bg-brand-500 text-white shadow-md";
+                btnManual.className = "flex-1 py-2 text-xs font-bold rounded-lg transition-all text-slate-400 hover:text-white";
+                manualContainer.classList.add('hidden');
+                
+                finalPriceLabel.innerText = "Precio Sugerido Automático";
+                finalPriceSub.innerText = "Costo de fabricación + Margen del " + appState.costSettings.margin + "%";
+            } else {
+                btnManual.className = "flex-1 py-2 text-xs font-bold rounded-lg transition-all bg-amber-500 text-slate-900 shadow-md";
+                btnAuto.className = "flex-1 py-2 text-xs font-bold rounded-lg transition-all text-slate-400 hover:text-white";
+                manualContainer.classList.remove('hidden');
+
+                finalPriceLabel.innerText = "Precio de Cobro Fijado Manual";
+                finalPriceSub.innerText = "Valor de mano alzada ingresado por el usuario";
+            }
+
+            calculateProductionSheetCosts();
+        }
+
+        // Agregar fila de filamento consumido a la ficha técnica
+        function addFilamentRowToSheet(selectedFilId = "", weightVal = 0) {
+            const container = document.getElementById('sh-filaments-container');
+            const rowId = 'shfil-' + Date.now() + Math.random().toString(36).substr(2, 4);
+
+            const row = document.createElement('div');
+            row.id = rowId;
+            row.className = "flex items-center gap-2 bg-slate-900/60 p-2 rounded-xl border border-slate-700/40";
+
+            let filOptions = '<option value="">-- Seleccionar de Stock --</option>';
+            appState.filaments.forEach(f => {
+                filOptions += `<option value="${f.id}" ${f.id === selectedFilId ? 'selected' : ''}>${f.material} - ${f.color} (${f.brand})</option>`;
+            });
+
+            row.innerHTML = `
+                <div class="flex-1">
+                    <select onchange="calculateProductionSheetCosts()" class="sh-row-filament w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-slate-100 focus:outline-none">
+                        ${filOptions}
+                    </select>
+                </div>
+                <div class="w-24">
+                    <input type="number" min="0" value="${weightVal}" placeholder="Gramos" oninput="calculateProductionSheetCosts()" class="sh-row-weight w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-center text-slate-100 focus:outline-none">
+                </div>
+                <div>
+                    <button onclick="removeRowElement('${rowId}', 'filament')" class="p-1.5 bg-red-950/20 border border-red-900/40 text-red-400 hover:bg-red-900/30 rounded-lg transition">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            `;
+            container.appendChild(row);
+            lucide.createIcons();
+        }
+
+        // Agregar fila de accesorio/insumo
+        function addAccessoryRowToSheet(accName = "", accCost = 0, accQty = 1) {
+            const container = document.getElementById('sh-accessories-container');
+            const rowId = 'shacc-' + Date.now() + Math.random().toString(36).substr(2, 4);
+
+            const row = document.createElement('div');
+            row.id = rowId;
+            row.className = "flex flex-wrap sm:flex-nowrap items-center gap-2 bg-slate-900/60 p-2 rounded-xl border border-slate-700/40";
+
+            row.innerHTML = `
+                <div class="flex-1 min-w-[150px]">
+                    <input type="text" value="${accName}" placeholder="Ej: Tornillo M3 x10 / Leds" oninput="calculateProductionSheetCosts()" class="sh-row-acc-name w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-slate-100 focus:outline-none">
+                </div>
+                <div class="w-24">
+                    <input type="number" min="0" value="${accCost}" placeholder="Costo Unit" oninput="calculateProductionSheetCosts()" class="sh-row-acc-cost w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-center text-slate-100 focus:outline-none">
+                </div>
+                <div class="w-16">
+                    <input type="number" min="1" value="${accQty}" placeholder="Cant" oninput="calculateProductionSheetCosts()" class="sh-row-acc-qty w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-center text-slate-100 focus:outline-none">
+                </div>
+                <div>
+                    <button onclick="removeRowElement('${rowId}', 'accessory')" class="p-1.5 bg-red-950/20 border border-red-900/40 text-red-400 hover:bg-red-900/30 rounded-lg transition">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            `;
+            container.appendChild(row);
+            lucide.createIcons();
+        }
+
+        function removeRowElement(id, type) {
+            const element = document.getElementById(id);
+            if (element) {
+                element.remove();
+                calculateProductionSheetCosts();
+            }
+        }
+
+        // CÁLCULO DE COSTOS EN TIEMPO REAL PARA LA FICHA TÉCNICA
+        function calculateProductionSheetCosts() {
+            let filamentCost = 0;
+            let accessoriesCost = 0;
+
+            // 1. Costos de filamento
+            const filRows = document.querySelectorAll('#sh-filaments-container > div');
+            filRows.forEach(row => {
+                const filSelect = row.querySelector('.sh-row-filament');
+                const weightInput = row.querySelector('.sh-row-weight');
+                
+                const fId = filSelect.value;
+                const weight = parseFloat(weightInput.value) || 0;
+
+                if (fId && weight > 0) {
+                    const fil = appState.filaments.find(f => f.id === fId);
+                    if (fil) {
+                        filamentCost += (fil.cost / 1000) * weight;
+                    }
+                }
+            });
+
+            // 2. Costos de accesorios
+            const accRows = document.querySelectorAll('#sh-accessories-container > div');
+            accRows.forEach(row => {
+                const nameInput = row.querySelector('.sh-row-acc-name');
+                const costInput = row.querySelector('.sh-row-acc-cost');
+                const qtyInput = row.querySelector('.sh-row-acc-qty');
+
+                const name = nameInput.value.trim();
+                const cost = parseFloat(costInput.value) || 0;
+                const qty = parseInt(qtyInput.value) || 0;
+
+                if (name && cost > 0 && qty > 0) {
+                    accessoriesCost += cost * qty;
+                }
+            });
+
+            // 3. Desgaste y energía en horas y minutos
+            const hours = parseFloat(document.getElementById('sh-hours').value) || 0;
+            const minutes = parseFloat(document.getElementById('sh-minutes').value) || 0;
+            const totalHoursFraction = hours + (minutes / 60);
+
+            const powerCostPerHour = appState.costSettings.power;
+            const wearCostPerHour = appState.costSettings.depreciation;
+            const laborCostPerHour = appState.costSettings.labor;
+
+            const machineEnergyCost = totalHoursFraction * (powerCostPerHour + wearCostPerHour + laborCostPerHour);
+
+            // 4. Totales y fijación de precio
+            const totalCost = filamentCost + accessoriesCost + machineEnergyCost;
+            const marginPct = appState.costSettings.margin;
+            const autoPrice = totalCost * (1 + marginPct / 100);
+
+            let finalDisplayPrice = 0;
+            if (shPriceMode === 'auto') {
+                finalDisplayPrice = autoPrice;
+            } else {
+                finalDisplayPrice = parseFloat(document.getElementById('sh-manual-price').value) || 0;
+            }
+
+            // Reflejar en la UI del modal
+            document.getElementById('sh-calc-mat-cost').innerText = `${appState.businessCurrency}${filamentCost.toFixed(2)}`;
+            document.getElementById('sh-calc-acc-cost').innerText = `${appState.businessCurrency}${accessoriesCost.toFixed(2)}`;
+            document.getElementById('sh-calc-wear-cost').innerText = `${appState.businessCurrency}${machineEnergyCost.toFixed(2)}`;
+            document.getElementById('sh-calc-total-cost').innerText = `${appState.businessCurrency}${totalCost.toFixed(2)}`;
+            document.getElementById('sh-calc-suggested-price').innerText = `${appState.businessCurrency}${finalDisplayPrice.toFixed(0)}`;
+        }
+
+        // GUARDAR FICHA TÉCNICA
+        function saveProductionSheet() {
+            const title = document.getElementById('sh-title').value.trim();
+            const clientId = document.getElementById('sh-client').value;
+            const hours = parseInt(document.getElementById('sh-hours').value) || 0;
+            const minutes = parseInt(document.getElementById('sh-minutes').value) || 0;
+            const notes = document.getElementById('sh-notes').value.trim();
+            const manualPrice = parseFloat(document.getElementById('sh-manual-price').value) || 0;
+
+            if (!title) {
+                showToast("Por favor ingresa un título para la ficha", true);
+                return;
+            }
+
+            const filamentsUsed = [];
+            const filRows = document.querySelectorAll('#sh-filaments-container > div');
+            filRows.forEach(row => {
+                const fId = row.querySelector('.sh-row-filament').value;
+                const weight = parseFloat(row.querySelector('.sh-row-weight').value) || 0;
+                if (fId && weight > 0) {
+                    filamentsUsed.push({ filamentId: fId, weight });
+                }
+            });
+
+            const accessoriesUsed = [];
+            const accRows = document.querySelectorAll('#sh-accessories-container > div');
+            accRows.forEach(row => {
+                const name = row.querySelector('.sh-row-acc-name').value.trim();
+                const cost = parseFloat(row.querySelector('.sh-row-acc-cost').value) || 0;
+                const qty = parseInt(row.querySelector('.sh-row-acc-qty').value) || 0;
+                if (name && qty > 0) {
+                    accessoriesUsed.push({ name, unitCost: cost, quantity: qty });
+                }
+            });
+
+            let filamentCost = 0;
+            filamentsUsed.forEach(sf => {
+                const fil = appState.filaments.find(f => f.id === sf.filamentId);
+                if (fil) filamentCost += (fil.cost / 1000) * sf.weight;
+            });
+
+            let accessoriesCost = 0;
+            accessoriesUsed.forEach(sa => {
+                accessoriesCost += sa.unitCost * sa.quantity;
+            });
+
+            const totalHoursFraction = hours + (minutes / 60);
+            const machineEnergyCost = totalHoursFraction * (appState.costSettings.power + appState.costSettings.depreciation + appState.costSettings.labor);
+
+            const totalCost = Math.round(filamentCost + accessoriesCost + machineEnergyCost);
+            const autoPrice = Math.round(totalCost * (1 + appState.costSettings.margin / 100));
+
+            // Guardar según el modo elegido
+            const finalPrice = shPriceMode === 'auto' ? autoPrice : manualPrice;
+
+            if (editingProductionSheetId) {
+                // Editar
+                const index = appState.productionSheets.findIndex(sh => sh.id === editingProductionSheetId);
+                if (index !== -1) {
+                    appState.productionSheets[index] = {
+                        ...appState.productionSheets[index],
+                        title,
+                        clientId,
+                        filaments: filamentsUsed,
+                        accessories: accessoriesUsed,
+                        hours,
+                        minutes,
+                        notes,
+                        totalCost,
+                        suggestedPrice: autoPrice,
+                        priceMode: shPriceMode,
+                        manualPrice: manualPrice,
+                        finalPrice: finalPrice
+                    };
+                    showToast("Ficha de control técnico actualizada");
+                }
+            } else {
+                // Nuevo
+                const newSheet = {
+                    id: 'sh-' + Date.now(),
+                    title,
+                    clientId,
+                    filaments: filamentsUsed,
+                    accessories: accessoriesUsed,
+                    hours,
+                    minutes,
+                    notes,
+                    totalCost,
+                    suggestedPrice: autoPrice,
+                    priceMode: shPriceMode,
+                    manualPrice: manualPrice,
+                    finalPrice: finalPrice
+                };
+                appState.productionSheets.push(newSheet);
+                showToast("Ficha técnica creada correctamente");
+            }
+
+            saveToLocalStorage();
+            renderAll();
+            closeProductionSheetModal();
+        }
+
+        function editProductionSheet(id) {
+            const sh = appState.productionSheets.find(item => item.id === id);
+            if (!sh) return;
+
+            editingProductionSheetId = id;
+            document.getElementById('prod-sheet-modal-title').innerText = "Editar Ficha de Producción";
+
+            document.getElementById('sh-title').value = sh.title;
+            document.getElementById('sh-client').value = sh.clientId;
+            document.getElementById('sh-hours').value = sh.hours;
+            document.getElementById('sh-minutes').value = sh.minutes;
+            document.getElementById('sh-notes').value = sh.notes || '';
+            document.getElementById('sh-manual-price').value = sh.manualPrice || 0;
+
+            const filContainer = document.getElementById('sh-filaments-container');
+            filContainer.innerHTML = '';
+            sh.filaments.forEach(sf => {
+                addFilamentRowToSheet(sf.filamentId, sf.weight);
+            });
+
+            const accContainer = document.getElementById('sh-accessories-container');
+            accContainer.innerHTML = '';
+            if (sh.accessories) {
+                sh.accessories.forEach(sa => {
+                    addAccessoryRowToSheet(sa.name, sa.unitCost, sa.quantity);
+                });
+            }
+
+            // Cargar el modo de precio guardado
+            setPriceMode(sh.priceMode || 'auto');
+
+            calculateProductionSheetCosts();
+            document.getElementById('modal-production-sheet').classList.remove('hidden');
+        }
+
+        function deleteProductionSheet(id) {
+            showCustomConfirm(
+                "¿Eliminar ficha de control?",
+                "¿Estás seguro de eliminar esta ficha técnica privada? Los datos calculados se perderán.",
+                () => {
+                    appState.productionSheets = appState.productionSheets.filter(sh => sh.id !== id);
+                    saveToLocalStorage();
+                    renderAll();
+                    showToast("Ficha de producción eliminada");
+                }
+            );
+        }
+
+        function convertSheetToOrder(id) {
+            const sh = appState.productionSheets.find(item => item.id === id);
+            if (!sh) return;
+
+            let cId = sh.clientId;
+            if (!cId && appState.clients.length > 0) {
+                cId = appState.clients[0].id; 
+            } else if (appState.clients.length === 0) {
+                showToast("Por favor, registra al menos un cliente en Clientes antes de crear ventas", true);
+                switchTab('clientes');
+                return;
+            }
+
+            const targetPrice = sh.finalPrice || sh.suggestedPrice;
+
+            let correspondingProd = appState.products.find(p => p.name === sh.title);
+            if (!correspondingProd) {
+                correspondingProd = {
+                    id: 'p-temp-' + Date.now(),
+                    name: sh.title,
+                    weight: sh.filaments.reduce((sum, f) => sum + f.weight, 0),
+                    hours: sh.hours,
+                    price: targetPrice,
+                    category: "Personalizados"
+                };
+                appState.products.push(correspondingProd);
+            }
+
+            editingOrderId = null;
+            switchTab('pedidos');
+            openNewOrderModal();
+
+            document.getElementById('o-client').value = cId;
+            document.getElementById('o-total').value = targetPrice;
+            document.getElementById('o-deposit').value = 0;
+            document.getElementById('o-status').value = 'Pendiente';
+            document.getElementById('o-payment-status').value = 'Impago';
+
+            const container = document.getElementById('order-products-container');
+            container.innerHTML = '';
+            addProductRow(correspondingProd.id, 1);
+
+            showToast(`Ficha convertida a venta con un precio final de ${appState.businessCurrency}${targetPrice}.`);
+        }
+
+        function publishSheetToCatalog(id) {
+            const sh = appState.productionSheets.find(item => item.id === id);
+            if (!sh) return;
+
+            const totalWeight = sh.filaments.reduce((sum, f) => sum + f.weight, 0);
+            const targetPrice = sh.finalPrice || sh.suggestedPrice;
+
+            const newProduct = {
+                id: 'p-' + Date.now(),
+                name: sh.title,
+                weight: totalWeight,
+                hours: sh.hours,
+                price: targetPrice,
+                category: "Desarrollos 3D"
+            };
+
+            appState.products.push(newProduct);
+            saveToLocalStorage();
+            renderAll();
+            showToast(`"${sh.title}" publicado en catálogo con un valor de ${appState.businessCurrency}${targetPrice}.`);
+            switchTab('catalogo');
+        }
+
+
+        // ================= OPERACIONES CRUD BASE =================
+
+        // MÁQUINAS
+        function openMachineModal() {
+            editingMachineId = null;
+            document.getElementById('machine-modal-title').innerText = "Nueva Impresora 3D";
+            document.getElementById('m-name').value = '';
+            document.getElementById('m-model').value = '';
+            document.getElementById('m-status').value = 'Libre';
+            document.getElementById('modal-machine').classList.remove('hidden');
+        }
+
+        function closeMachineModal() {
+            document.getElementById('modal-machine').classList.add('hidden');
+        }
+
+        function saveMachine() {
+            const name = document.getElementById('m-name').value.trim();
+            const model = document.getElementById('m-model').value.trim();
+            const status = document.getElementById('m-status').value;
+
+            if (!name) {
+                showToast("Ingresa un nombre para la máquina", true);
+                return;
+            }
+
+            if (editingMachineId) {
+                const index = appState.machines.findIndex(m => m.id === editingMachineId);
+                if (index !== -1) {
+                    appState.machines[index] = { ...appState.machines[index], name, model, status };
+                    showToast("Máquina actualizada correctamente");
+                }
+            } else {
+                const newMachine = {
+                    id: 'm-' + Date.now(),
+                    name,
+                    model: model || "FDM Standard",
+                    status
+                };
+                appState.machines.push(newMachine);
+                showToast("Máquina añadida con éxito");
+            }
+
+            saveToLocalStorage();
+            renderAll();
+            closeMachineModal();
+        }
+
+        function editMachine(id) {
+            const m = appState.machines.find(item => item.id === id);
+            if (!m) return;
+            editingMachineId = id;
+            document.getElementById('machine-modal-title').innerText = "Editar Impresora";
+            document.getElementById('m-name').value = m.name;
+            document.getElementById('m-model').value = m.model;
+            document.getElementById('m-status').value = m.status;
+            document.getElementById('modal-machine').classList.remove('hidden');
+        }
+
+        function deleteMachine(id) {
+            showCustomConfirm(
+                "¿Eliminar máquina?",
+                "¿Estás seguro de eliminar esta máquina de tu taller?",
+                () => {
+                    appState.machines = appState.machines.filter(m => m.id !== id);
+                    saveToLocalStorage();
+                    renderAll();
+                    showToast("Máquina eliminada");
+                }
+            );
+        }
+
+        function updateMachineStatus(id, newStatus) {
+            const m = appState.machines.find(item => item.id === id);
+            if (m) {
+                m.status = newStatus;
+                saveToLocalStorage();
+                renderAll();
+                showToast(`Estado de ${m.name} cambiado a ${newStatus}`);
+            }
+        }
+
+
+        // FILAMENTOS
+        function openFilamentModal() {
+            editingFilamentId = null;
+            document.getElementById('filament-modal-title').innerText = "Registrar Bobina";
+            document.getElementById('f-material').value = 'PLA';
+            document.getElementById('f-color').value = '';
+            document.getElementById('f-weight').value = 1000;
+            document.getElementById('f-cost').value = 14000;
+            document.getElementById('f-brand').value = '';
+            document.getElementById('modal-filament').classList.remove('hidden');
+        }
+
+        function closeFilamentModal() {
+            document.getElementById('modal-filament').classList.add('hidden');
+        }
+
+        function saveFilament() {
+            const material = document.getElementById('f-material').value.trim();
+            const color = document.getElementById('f-color').value.trim();
+            const weight = parseFloat(document.getElementById('f-weight').value) || 0;
+            const cost = parseFloat(document.getElementById('f-cost').value) || 0;
+            const brand = document.getElementById('f-brand').value.trim();
+
+            if (!material || !color) {
+                showToast("Por favor, completa el Material y Color", true);
+                return;
+            }
+
+            if (editingFilamentId) {
+                const index = appState.filaments.findIndex(f => f.id === editingFilamentId);
+                if (index !== -1) {
+                    appState.filaments[index] = { ...appState.filaments[index], material, color, weight, cost, brand };
+                    showToast("Bobina de filamento modificada");
+                }
+            } else {
+                const newF = {
+                    id: 'f-' + Date.now(),
+                    material,
+                    color,
+                    weight,
+                    cost,
+                    brand: brand || "Genérico"
+                };
+                appState.filaments.push(newF);
+                showToast("Bobina registrada en el inventario");
+            }
+
+            saveToLocalStorage();
+            renderAll();
+            closeFilamentModal();
+        }
+
+        function editFilament(id) {
+            const f = appState.filaments.find(item => item.id === id);
+            if (!f) return;
+            editingFilamentId = id;
+            document.getElementById('filament-modal-title').innerText = "Editar Bobina";
+            document.getElementById('f-material').value = f.material;
+            document.getElementById('f-color').value = f.color;
+            document.getElementById('f-weight').value = f.weight;
+            document.getElementById('f-cost').value = f.cost;
+            document.getElementById('f-brand').value = f.brand;
+            document.getElementById('modal-filament').classList.remove('hidden');
+        }
+
+        function deleteFilament(id) {
+            showCustomConfirm(
+                "¿Eliminar filamento?",
+                "¿Deseas dar de baja este filamento del stock?",
+                () => {
+                    appState.filaments = appState.filaments.filter(f => f.id !== id);
+                    saveToLocalStorage();
+                    renderAll();
+                    showToast("Filamento quitado del stock");
+                }
+            );
+        }
+
+
+        // CATALOGO DE PRODUCTOS
+        function openProductModal() {
+            editingProductId = null;
+            document.getElementById('product-modal-title').innerText = "Registrar Nuevo Producto";
+            document.getElementById('p-name').value = '';
+            document.getElementById('p-weight').value = '';
+            document.getElementById('p-hours').value = '';
+            document.getElementById('p-price').value = '';
+            document.getElementById('p-category').value = '';
+            document.getElementById('modal-product').classList.remove('hidden');
+        }
+
+        function closeProductModal() {
+            document.getElementById('modal-product').classList.add('hidden');
+        }
+
+        function saveProduct() {
+            const name = document.getElementById('p-name').value.trim();
+            const weight = parseFloat(document.getElementById('p-weight').value) || 0;
+            const hours = parseFloat(document.getElementById('p-hours').value) || 0;
+            const price = parseFloat(document.getElementById('p-price').value) || 0;
+            const category = document.getElementById('p-category').value.trim() || "Varios";
+
+            if (!name || price <= 0) {
+                showToast("Debes ingresar nombre y un precio de venta válido", true);
+                return;
+            }
+
+            if (editingProductId) {
+                const index = appState.products.findIndex(p => p.id === editingProductId);
+                if (index !== -1) {
+                    appState.products[index] = { ...appState.products[index], name, weight, hours, price, category };
+                    showToast("Ficha de producto actualizada");
+                }
+            } else {
+                const newP = {
+                    id: 'p-' + Date.now(),
+                    name,
+                    weight,
+                    hours,
+                    price,
+                    category
+                };
+                appState.products.push(newP);
+                showToast("Se agregó al catálogo de ventas");
+            }
+
+            saveToLocalStorage();
+            renderAll();
+            closeProductModal();
+        }
+
+        function editProduct(id) {
+            const p = appState.products.find(item => item.id === id);
+            if (!p) return;
+            editingProductId = id;
+            document.getElementById('product-modal-title').innerText = "Editar Producto del Catálogo";
+            document.getElementById('p-name').value = p.name;
+            document.getElementById('p-weight').value = p.weight;
+            document.getElementById('p-hours').value = p.hours;
+            document.getElementById('p-price').value = p.price;
+            document.getElementById('p-category').value = p.category;
+            document.getElementById('modal-product').classList.remove('hidden');
+        }
+
+        function deleteProduct(id) {
+            showCustomConfirm(
+                "¿Eliminar producto?",
+                "¿Estás seguro de quitar este producto de tu catálogo?",
+                () => {
+                    appState.products = appState.products.filter(p => p.id !== id);
+                    saveToLocalStorage();
+                    renderAll();
+                    showToast("Producto eliminado del catálogo");
+                }
+            );
+        }
+
+
+        // CALCULADORA
+        function toggleAdvancedCalc() {
+            const advFields = document.getElementById('advanced-calc-fields');
+            const icon = document.getElementById('adv-calc-icon');
+            advFields.classList.toggle('hidden');
+            if (advFields.classList.contains('hidden')) {
+                icon.style.transform = 'rotate(0deg)';
+            } else {
+                icon.style.transform = 'rotate(180deg)';
+            }
+        }
+
+        function updateCalcCosts() {
+            calculatePrice();
+        }
+
+        function calculatePrice() {
+            const fId = document.getElementById('calc-filament').value;
+            const weight = parseFloat(document.getElementById('calc-weight').value) || 0;
+            const hours = parseFloat(document.getElementById('calc-hours').value) || 0;
+
+            const powerHour = parseFloat(document.getElementById('cfg-power').value) || 0;
+            const depreciation = parseFloat(document.getElementById('cfg-depreciation').value) || 0;
+            const laborHour = parseFloat(document.getElementById('cfg-labor').value) || 0;
+            const marginPct = parseFloat(document.getElementById('cfg-margin').value) || 100;
+
+            const activeFilament = appState.filaments.find(f => f.id === fId);
+            const costPerGram = activeFilament ? (activeFilament.cost / 1000) : 14; 
+
+            const filCost = weight * costPerGram;
+            const pwrCost = hours * powerHour;
+            const depCost = hours * depreciation;
+            const labCost = hours * laborHour;
+
+            const totalCost = filCost + pwrCost + depCost + labCost;
+            const suggestedPrice = totalCost * (1 + marginPct / 100);
+
+            document.getElementById('res-filament-cost').innerText = `${appState.businessCurrency}${filCost.toFixed(2)}`;
+            document.getElementById('res-power-cost').innerText = `${appState.businessCurrency}${pwrCost.toFixed(2)}`;
+            document.getElementById('res-dep-cost').innerText = `${appState.businessCurrency}${depCost.toFixed(2)}`;
+            document.getElementById('res-labor-cost').innerText = `${appState.businessCurrency}${labCost.toFixed(2)}`;
+            document.getElementById('res-total-cost').innerText = `${appState.businessCurrency}${totalCost.toFixed(2)}`;
+            document.getElementById('res-suggested-price').innerText = `${appState.businessCurrency}${suggestedPrice.toFixed(0)}`;
+        }
+
+        function addToSimByProduct(id) {
+            const p = appState.products.find(item => item.id === id);
+            if (!p) return;
+            switchTab('calculadora');
+            document.getElementById('calc-name').value = p.name;
+            document.getElementById('calc-weight').value = p.weight;
+            document.getElementById('calc-hours').value = p.hours;
+            calculatePrice();
+            showToast(`Cargada la plantilla de "${p.name}"`);
+        }
+
+        function saveCalculatedToCatalog() {
+            const name = document.getElementById('calc-name').value.trim() || "Pieza Personalizada 3D";
+            const weight = parseFloat(document.getElementById('calc-weight').value) || 0;
+            const hours = parseFloat(document.getElementById('calc-hours').value) || 0;
+            const priceTxt = document.getElementById('res-suggested-price').innerText;
+            const price = parseFloat(priceTxt.replace(/[^0-9.]/g, '')) || 1000;
+
+            const newP = {
+                id: 'p-' + Date.now(),
+                name,
+                weight,
+                hours,
+                price,
+                category: "Calculadora"
+            };
+            appState.products.push(newP);
+            saveToLocalStorage();
+            renderAll();
+            showToast("Pieza simulada guardada en tu Catálogo!");
+            switchTab('catalogo');
+        }
+
+
+        // CLIENTES
+        function openClientModal() {
+            editingClientId = null;
+            document.getElementById('client-modal-title').innerText = "Nuevo Cliente";
+            document.getElementById('c-name').value = '';
+            document.getElementById('c-phone').value = '';
+            document.getElementById('c-notes').value = '';
+            document.getElementById('modal-client').classList.remove('hidden');
+        }
+
+        function closeClientModal() {
+            document.getElementById('modal-client').classList.add('hidden');
+        }
+
+        function saveClient() {
+            const name = document.getElementById('c-name').value.trim();
+            const phone = document.getElementById('c-phone').value.trim();
+            const notes = document.getElementById('c-notes').value.trim();
+
+            if (!name) {
+                showToast("Por favor ingresa un nombre para el cliente", true);
+                return;
+            }
+
+            if (editingClientId) {
+                const index = appState.clients.findIndex(c => c.id === editingClientId);
+                if (index !== -1) {
+                    appState.clients[index] = { ...appState.clients[index], name, phone, notes };
+                    showToast("Ficha de cliente editada correctamente");
+                }
+            } else {
+                const newClient = {
+                    id: 'c-' + Date.now(),
+                    name,
+                    phone: phone || "Sin celular",
+                    notes
+                };
+                appState.clients.push(newClient);
+                showToast("Cliente registrado");
+            }
+
+            saveToLocalStorage();
+            renderAll();
+            closeClientModal();
+        }
+
+        function editClient(id) {
+            const c = appState.clients.find(item => item.id === id);
+            if (!c) return;
+            editingClientId = id;
+            document.getElementById('client-modal-title').innerText = "Editar Cliente";
+            document.getElementById('c-name').value = c.name;
+            document.getElementById('c-phone').value = c.phone;
+            document.getElementById('c-notes').value = c.notes;
+            document.getElementById('modal-client').classList.remove('hidden');
+        }
+
+        function deleteClient(id) {
+            showCustomConfirm(
+                "¿Eliminar cliente?",
+                "¿Estás seguro de eliminar a este cliente? Esto podría dejar pedidos sin cliente asociado.",
+                () => {
+                    appState.clients = appState.clients.filter(c => c.id !== id);
+                    saveToLocalStorage();
+                    renderAll();
+                    showToast("Cliente removido");
+                }
+            );
+        }
+
+
+        // PEDIDOS Y VENTAS MULTIPRODUCTO
+        function openNewOrderModal() {
+            editingOrderId = null;
+            document.getElementById('order-modal-title').innerText = "Registrar Nueva Venta";
+            document.getElementById('order-products-container').innerHTML = '';
+            document.getElementById('o-deposit').value = 0;
+            document.getElementById('o-total').value = 0;
+            document.getElementById('o-status').value = 'Pendiente';
+            document.getElementById('o-payment-status').value = 'Impago';
+            document.getElementById('o-payment-method').value = 'Efectivo';
+            
+            addProductRow();
+            document.getElementById('modal-order').classList.remove('hidden');
+        }
+
+        function closeOrderModal() {
+            document.getElementById('modal-order').classList.add('hidden');
+        }
+
+        function addProductRow(selectedProdId = "", qty = 1) {
+            const container = document.getElementById('order-products-container');
+            const rowId = 'orow-' + Date.now() + Math.random().toString(36).substr(2, 4);
+
+            const row = document.createElement('div');
+            row.id = rowId;
+            row.className = "flex items-center gap-2 bg-slate-900/60 p-2.5 rounded-xl border border-slate-700/40 relative";
+
+            let productOptions = '<option value="">-- Selecciona --</option>';
+            appState.products.forEach(p => {
+                productOptions += `<option value="${p.id}" ${p.id === selectedProdId ? 'selected' : ''}>${p.name} (${appState.businessCurrency}${p.price})</option>`;
+            });
+
+            row.innerHTML = `
+                <div class="flex-1">
+                    <label class="block text-[9px] text-slate-500 font-bold uppercase">Producto</label>
+                    <select onchange="updateOrderTotal()" class="row-product w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-xs focus:outline-none text-slate-100">
+                        ${productOptions}
+                    </select>
+                </div>
+                <div class="w-16">
+                    <label class="block text-[9px] text-slate-500 font-bold uppercase">Cant.</label>
+                    <input type="number" min="1" value="${qty}" oninput="updateOrderTotal()" class="row-qty w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-center focus:outline-none text-slate-100">
+                </div>
+                <div class="pt-3">
+                    <button onclick="removeProductRow('${rowId}')" class="p-1.5 bg-red-950/20 border border-red-900/40 text-red-400 hover:bg-red-900/30 rounded-lg transition mt-1.5">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            `;
+            container.appendChild(row);
+            lucide.createIcons();
+            updateOrderTotal();
+        }
+
+        function removeProductRow(id) {
+            const row = document.getElementById(id);
+            if (row) {
+                row.remove();
+                updateOrderTotal();
+            }
+        }
+
+        function updateOrderTotal() {
+            let runningTotal = 0;
+            const rows = document.querySelectorAll('#order-products-container > div');
+            rows.forEach(row => {
+                const prodSelect = row.querySelector('.row-product');
+                const qtyInput = row.querySelector('.row-qty');
+                
+                const productId = prodSelect.value;
+                const qty = parseInt(qtyInput.value) || 0;
+
+                if (productId) {
+                    const prod = appState.products.find(p => p.id === productId);
+                    if (prod) {
+                        runningTotal += prod.price * qty;
+                    }
+                }
+            });
+
+            document.getElementById('o-total').value = runningTotal;
+            updatePaymentStatusFromValues();
+        }
+
+        function updatePaymentStatusFromValues() {
+            const total = parseFloat(document.getElementById('o-total').value) || 0;
+            const deposit = parseFloat(document.getElementById('o-deposit').value) || 0;
+            const payStatusSelect = document.getElementById('o-payment-status');
+
+            if (total === 0) return;
+
+            if (deposit === 0) {
+                payStatusSelect.value = 'Impago';
+            } else if (deposit >= total) {
+                payStatusSelect.value = 'Pagado';
+                document.getElementById('o-deposit').value = total;
+            } else {
+                payStatusSelect.value = 'Seña';
+            }
+        }
+
+        function autoAdjustDeposit() {
+            const total = parseFloat(document.getElementById('o-total').value) || 0;
+            const payStatus = document.getElementById('o-payment-status').value;
+            const depositInput = document.getElementById('o-deposit');
+
+            if (payStatus === 'Pagado') {
+                depositInput.value = total;
+            } else if (payStatus === 'Impago') {
+                depositInput.value = 0;
+            } else {
+                if (parseFloat(depositInput.value) >= total || parseFloat(depositInput.value) === 0) {
+                    depositInput.value = (total / 2).toFixed(0);
+                }
+            }
+        }
+
+        function saveOrder() {
+            const clientId = document.getElementById('o-client').value;
+            const status = document.getElementById('o-status').value;
+            const paymentMethod = document.getElementById('o-payment-method').value;
+            const paymentStatus = document.getElementById('o-payment-status').value;
+            const deposit = parseFloat(document.getElementById('o-deposit').value) || 0;
+            const total = parseFloat(document.getElementById('o-total').value) || 0;
+
+            if (!clientId) {
+                showToast("Por favor registra un cliente en Clientes antes de vender", true);
+                return;
+            }
+
+            const productList = [];
+            const rows = document.querySelectorAll('#order-products-container > div');
+            rows.forEach(row => {
+                const prodSelect = row.querySelector('.row-product');
+                const qtyInput = row.querySelector('.row-qty');
+                
+                const productId = prodSelect.value;
+                const quantity = parseInt(qtyInput.value) || 0;
+
+                if (productId && quantity > 0) {
+                    const prod = appState.products.find(p => p.id === productId);
+                    productList.push({
+                        productId,
+                        quantity,
+                        price: prod ? prod.price : 0
+                    });
+                }
+            });
+
+            if (productList.length === 0) {
+                showToast("Debes agregar al menos un producto con cantidad válida", true);
+                return;
+            }
+
+            if (editingOrderId) {
+                const index = appState.orders.findIndex(o => o.id === editingOrderId);
+                if (index !== -1) {
+                    appState.orders[index] = {
+                        ...appState.orders[index],
+                        clientId,
+                        products: productList,
+                        status,
+                        paymentMethod,
+                        paymentStatus,
+                        deposit,
+                        total
+                    };
+                    showToast("Venta actualizada correctamente");
+                }
+            } else {
+                const newO = {
+                    id: 'ped-' + Date.now(),
+                    clientId,
+                    date: new Date().toISOString().split('T')[0],
+                    products: productList,
+                    status,
+                    paymentMethod,
+                    paymentStatus,
+                    deposit,
+                    total
+                };
+                appState.orders.push(newO);
+                showToast("Venta registrada con éxito");
+            }
+
+            saveToLocalStorage();
+            renderAll();
+            closeOrderModal();
+        }
+
+        function editOrder(id) {
+            const o = appState.orders.find(item => item.id === id);
+            if (!o) return;
+            editingOrderId = id;
+            document.getElementById('order-modal-title').innerText = "Editar Pedido";
+            
+            document.getElementById('o-client').value = o.clientId;
+            document.getElementById('o-status').value = o.status;
+            document.getElementById('o-payment-method').value = o.paymentMethod;
+            document.getElementById('o-payment-status').value = o.paymentStatus;
+            document.getElementById('o-deposit').value = o.deposit;
+            document.getElementById('o-total').value = o.total;
+
+            const container = document.getElementById('order-products-container');
+            container.innerHTML = '';
+            o.products.forEach(op => {
+                addProductRow(op.productId, op.quantity);
+            });
+
+            document.getElementById('modal-order').classList.remove('hidden');
+        }
+
+        function deleteOrder(id) {
+            showCustomConfirm(
+                "¿Eliminar venta?",
+                `¿Estás seguro de cancelar y eliminar definitivamente el pedido ${id}?`,
+                () => {
+                    appState.orders = appState.orders.filter(o => o.id !== id);
+                    saveToLocalStorage();
+                    renderAll();
+                    showToast("Venta eliminada");
+                }
+            );
+        }
+
+        function updateOrderStatus(id, status) {
+            const o = appState.orders.find(item => item.id === id);
+            if (o) {
+                o.status = status;
+                saveToLocalStorage();
+                renderAll();
+                showToast(`Pedido actualizado a ${status}`);
+            }
+        }
+
+        function updateOrderPaymentStatus(id, paymentStatus) {
+            const o = appState.orders.find(item => item.id === id);
+            if (o) {
+                o.paymentStatus = paymentStatus;
+                if (paymentStatus === 'Pagado') o.deposit = o.total;
+                if (paymentStatus === 'Impago') o.deposit = 0;
+                saveToLocalStorage();
+                renderAll();
+                showToast(`Pago de pedido actualizado a ${paymentStatus}`);
+            }
+        }
+
+
+        // GENERADOR DE RECIBOS
+        function generateReceipt(orderId) {
+            const o = appState.orders.find(item => item.id === orderId);
+            if (!o) return;
+
+            const client = appState.clients.find(c => c.id === o.clientId) || { name: 'Desconocido', phone: 'Sin teléfono' };
+
+            document.getElementById('rc-biz-name').innerText = appState.businessName;
+            document.getElementById('rc-biz-phone').innerText = `Contacto: ${appState.businessPhone}`;
+            document.getElementById('rc-biz-address').innerText = appState.businessAddress;
+            document.getElementById('rc-footer-text').innerText = appState.businessFooter;
+
+            document.getElementById('rc-id').innerText = o.id;
+            document.getElementById('rc-date').innerText = o.date;
+
+            document.getElementById('rc-client-name').innerText = client.name;
+            document.getElementById('rc-client-phone').innerText = `Celular: ${client.phone}`;
+
+            const productsTbody = document.getElementById('rc-products-list');
+            productsTbody.innerHTML = '';
+
+            o.products.forEach(op => {
+                const prod = appState.products.find(p => p.id === op.productId) || { name: 'FDM Impresión 3D', price: op.price };
+                
+                const tr = document.createElement('tr');
+                tr.className = "text-slate-800 text-xs";
+                tr.innerHTML = `
+                    <td class="py-2.5 font-semibold text-slate-800">${prod.name}</td>
+                    <td class="py-2.5 text-center text-slate-800">${op.quantity}</td>
+                    <td class="py-2.5 text-right text-slate-800">${appState.businessCurrency}${op.price.toLocaleString()}</td>
+                    <td class="py-2.5 text-right font-bold text-slate-800">${appState.businessCurrency}${(op.price * op.quantity).toLocaleString()}</td>
+                `;
+                productsTbody.appendChild(tr);
+            });
+
+            document.getElementById('rc-payment-method').innerText = o.paymentMethod;
+            
+            const rPayStatus = document.getElementById('rc-payment-status');
+            rPayStatus.innerText = o.paymentStatus.toUpperCase();
+            if (o.paymentStatus === 'Pagado') {
+                rPayStatus.className = "px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800";
+            } else if (o.paymentStatus === 'Seña') {
+                rPayStatus.className = "px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800";
+            } else {
+                rPayStatus.className = "px-2 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-800";
+            }
+
+            document.getElementById('rc-order-status').innerText = o.status;
+
+            const subtotal = o.total;
+            const deposit = o.deposit || 0;
+            const balance = subtotal - deposit;
+
+            document.getElementById('rc-subtotal').innerText = `${appState.businessCurrency}${subtotal.toLocaleString()}`;
+            document.getElementById('rc-deposit').innerText = `${appState.businessCurrency}${deposit.toLocaleString()}`;
+            document.getElementById('rc-balance').innerText = `${appState.businessCurrency}${balance.toLocaleString()}`;
+
+            document.getElementById('modal-receipt').classList.remove('hidden');
+        }
+
+        function closeReceiptModal() {
+            document.getElementById('modal-receipt').classList.add('hidden');
+        }
+
+
+        // AJUSTES LOGO Y NEGOCIO
+        function handleLogoUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                appState.businessLogo = e.target.result; 
+                applyBusinessTheme();
+                showToast("Logotipo cargado de forma exitosa");
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function saveBusinessConfig() {
+            const name = document.getElementById('cfg-biz-name').value.trim();
+            const phone = document.getElementById('cfg-biz-phone').value.trim();
+            const address = document.getElementById('cfg-biz-address').value.trim();
+            const currency = document.getElementById('cfg-biz-currency').value.trim();
+            const footer = document.getElementById('cfg-biz-footer').value.trim();
+
+            const power = parseFloat(document.getElementById('cfg-power').value) || 0;
+            const depreciation = parseFloat(document.getElementById('cfg-depreciation').value) || 0;
+            const labor = parseFloat(document.getElementById('cfg-labor').value) || 0;
+            const margin = parseInt(document.getElementById('cfg-margin').value) || 100;
+
+            if (!name) {
+                showToast("Debes ingresar un nombre para tu marca", true);
+                return;
+            }
+
+            appState.businessName = name;
+            appState.businessPhone = phone;
+            appState.businessAddress = address;
+            appState.businessCurrency = currency;
+            appState.businessFooter = footer;
+
+            appState.costSettings = { power, depreciation, labor, margin };
+
+            saveToLocalStorage();
+            applyBusinessTheme();
+            renderAll();
+            showToast("Perfil de tu marca guardado correctamente");
+        }
+
+
+        // RESPALDO DE DATOS
+        function exportData() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appState, null, 4));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `prento3d_respaldo_${new Date().toISOString().split('T')[0]}.json`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+            showToast("Copia de seguridad descargada correctamente");
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const importedState = JSON.parse(e.target.result);
+                    if (importedState.businessName && importedState.products && importedState.orders) {
+                        if (!importedState.productionSheets) {
+                            importedState.productionSheets = [];
+                        }
+                        appState = importedState;
+                        saveToLocalStorage();
+                        applyBusinessTheme();
+                        renderAll();
+                        showToast("¡Base de datos restaurada con éxito!");
+                    } else {
+                        showToast("El archivo no tiene la estructura de Prento3D", true);
+                    }
+                } catch (err) {
+                    showToast("Error al leer o interpretar el archivo seleccionado", true);
+                }
+            };
+            reader.readAsText(file);
+        }
+    </script>
+</body>
+</html>
+
+```
